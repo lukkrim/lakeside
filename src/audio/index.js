@@ -1,0 +1,36 @@
+// Public sound API used by the rest of the app.
+//
+// Autoplay: browsers only let a page make sound after the visitor clicks, taps or presses a
+// key (unless they've allowed autoplay for the site). So we create the audio graph on load and
+// ask to start; if the browser says "not yet", it stays paused and resumes on the first gesture.
+import { A, st, set, createContext } from './context.js';
+import { setupMusic, syncMusic, currentChord, setVibe } from './music.js';
+import { setupAmbience, updateAmbience, thunder, creak } from './ambience.js';
+
+const listeners = [];
+const notify = () => listeners.forEach(cb => cb(Sound.running));
+
+export const Sound = {
+  state: st,
+  get started() { return st.started; },
+  get running() { return !!A.ac && A.ac.state === 'running'; },
+  get chord() { return st.music && Sound.running ? currentChord() : ''; },
+  // Call whenever we might be allowed to play (on load, on any gesture). Safe to repeat.
+  start() {
+    if (!A.ac) {
+      try { createContext(); setupAmbience(); setupMusic(); } catch (e) { return; }
+      A.ac.addEventListener('statechange', notify);
+    }
+    st.started = true; syncMusic();
+    if (A.ac.state !== 'running') A.ac.resume().catch(() => {});
+  },
+  // cb(running) fires whenever audio starts or stops being audible.
+  onChange(cb) { listeners.push(cb); },
+  setMusic(on) { st.music = on; syncMusic(); },
+  setVibe,
+  setAmb(on) { st.amb = on; if (A.ac) set(A.ambBus.gain, on ? 1 : 0, 0.3); },
+  setVol(v) { st.vol = v; if (A.ac) set(A.master.gain, v, 0.08); },
+  update: updateAmbience,
+  thunder,
+  creak,
+};

@@ -1,0 +1,20 @@
+/* Theme tokens, page reset, the scene canvas and the no-WebGL fallback. */
+:root{
+  --bg:#050706;
+  --fg:#ecebdf;
+  --dim:rgba(236,235,223,.62);
+  --faint:rgba(236,235,223,.36);
+  --panel:rgba(8,10,9,.52);
+  --line:rgba(255,255,255,.085);
+  --accent:#c4dc78;
+  --accent-ink:#10130b;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);overflow:hidden;
+  font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;-webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent}
+#scene{position:fixed;inset:0;display:block;width:100vw;height:100vh;cursor:pointer;touch-action:manipulation}
+body.idle #scene{cursor:none}
+
+#nogl{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--dim);font-size:13px}
+#nogl[hidden]{display:none}

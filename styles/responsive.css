@@ -1,0 +1,14 @@
+/* Phone layout and reduced motion. Loaded last so it wins. */
+@media (max-width:620px){
+  #dock{left:14px;right:14px;bottom:14px;width:auto}
+  #hud{left:16px;bottom:72px}
+  #hud .stats{gap:12px}
+  #clock{right:16px;top:14px}
+  body:not(.audio-on) #clock{top:38px}
+  #hint{top:12px}
+  .group{grid-template-columns:54px 1fr}
+  .hint-line{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  #clock .rec,#hint{animation:none}
+}

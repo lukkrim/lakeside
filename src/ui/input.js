@@ -1,0 +1,62 @@
+// Pointer, keyboard and window events: idle auto-hide, first-tap audio start,
+// pushing the swing, shortcuts and debounced resize.
+import { OPTIONS } from '../config/presets.js';
+import { ui } from '../state/settings.js';
+import { canvas } from '../render/gl.js';
+import { resize } from '../render/renderer.js';
+import { pushSwing } from '../world/dynamics.js';
+import { Sound } from '../audio/index.js';
+import { choose, toggle, refresh } from './dock.js';
+import { $ } from './dom.js';
+
+// Hide the panel and cursor after a few seconds without input.
+let idleT = null;
+export function wake() {
+  document.body.classList.remove('idle');
+  clearTimeout(idleT);
+  idleT = setTimeout(() => document.body.classList.add('idle'), 3800);
+}
+
+// Browsers only allow audio after a user gesture, so any click/tap/key (panel buttons
+// included) resumes it if autoplay was blocked on load.
+function firstGesture() {
+  if (Sound.running || !(Sound.state.music || Sound.state.amb)) return;
+  Sound.start();
+}
+
+// Keep the "click to start" prompt in sync with whether sound is actually playing.
+export function syncAudioPrompt() {
+  const want = Sound.state.music || Sound.state.amb;
+  const waiting = want && !Sound.running;
+  $('hint').textContent = (matchMedia('(pointer: coarse)').matches ? '♪ tap' : '♪ click') + ' anywhere to start the music';
+  $('hint').classList.toggle('gone', !waiting);
+  document.body.classList.toggle('audio-on', !waiting);
+  refresh();
+}
+
+const cycle = key => { const o = OPTIONS[key].map(x => x[0]); choose(key, o[(o.indexOf(ui[key]) + 1) % o.length]); };
+
+function onKey(e) {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 'h') document.body.classList.toggle('zen');
+  else if (k === 'f') { if (!document.fullscreenElement) document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); else document.exitFullscreen(); }
+  else if (k === ' ') { e.preventDefault(); pushSwing(0); }
+  else if (k === 's') cycle('season');
+  else if (k === 'w') cycle('weather');
+  else if (k === 't') cycle('time');
+  else if (k === 'd') cycle('mode');
+  else if (k === 'm') toggle('music');
+  else if (k === 'v') cycle('vibe');
+}
+
+export function bindInput() {
+  ['pointermove', 'pointerdown', 'keydown', 'touchstart'].forEach(e => window.addEventListener(e, wake, { passive: true }));
+  // capture phase so it runs before any button handler; these are the events browsers accept
+  for (const ev of ['pointerdown', 'pointerup', 'keydown', 'touchend']) window.addEventListener(ev, firstGesture, true);
+  Sound.onChange(syncAudioPrompt);
+  window.addEventListener('keydown', onKey);
+  canvas.addEventListener('pointerdown', e => pushSwing(e.clientX / window.innerWidth));
+  let resizeT = null;
+  window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(resize, 160); });
+}

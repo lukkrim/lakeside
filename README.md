@@ -1,0 +1,69 @@
+# lakeside
+
+A lofi ASCII room: a rope swing under an old tree over a lake, with forest and mountains
+behind. Seasons, weather and time of day are selectable; music and ambience are generated
+live in the browser.
+
+Live: https://lukkrim.github.io/lakeside/
+
+## Run it
+
+It uses ES modules, so open it through a local server rather than double-clicking the file:
+
+```bash
+python3 -m http.server 5181 --directory lakeside
+```
+
+Then visit http://localhost:5181.
+
+## Where things live
+
+```
+index.html              page markup (canvas, HUD, control panel)
+styles/
+  base.css              theme colours, page reset, canvas
+  hud.css               stats line, clock, hint, toast
+  dock.css              control panel and buttons
+  responsive.css        phone layout, reduced motion
+src/
+  main.js               boots everything, runs the frame loop, keeps it smooth
+  config/presets.js     season / weather / time looks, detail sizes  <- tweak colours here
+  core/                 small helpers (math, seeded random, safe localStorage)
+  state/
+    settings.js         what the user picked in the panel
+    params.js           blends those picks into the live values the scene uses
+    grid.js             shared grid size + baked geometry
+  world/
+    bake.js             builds the tree, limbs, vines, swing anchors, fairy lights
+    dynamics.js         swing physics, birds, lightning
+    sun.js              real sun + moon position and phase, sunrise/sunset
+    place.js            where to calculate for: time zone guess or (optional) your location
+  render/
+    gl.js               WebGL2 setup helpers
+    atlas.js            ASCII character ramp texture
+    renderer.js         render targets and the scene -> bloom -> display passes
+    shaders/
+      common.glsl.js    uniforms + noise helpers
+      scenery.glsl.js   sky, clouds, moon, mountains, far forest
+      water.glsl.js     lake, reflections, glints, ripples
+      tree.glsl.js      trunk, canopy, hanging vines
+      swing.glsl.js     ropes, plank, knots
+      shore.glsl.js     grassy bank by the roots
+      shadows.glsl.js   shadows that follow the sun (canopy, trunk, swing seat)
+      effects.glsl.js   light rays + falling particles
+      scene-main.glsl.js  puts the layers together
+      scene.frag.js     joins the pieces above into one shader
+      bloom.frag.js     glow blur
+      display.frag.js   draws each cell as a dot or ASCII glyph
+  ui/
+    dock.js             control panel
+    hud.js              stats line, clock, toasts
+    input.js            mouse, touch, keyboard, resize
+    autoplay-tip.js     one-time 'how to allow autoplay' tip for the visitor's browser
+    sun-panel.js        sun row in auto time: sunrise/sunset, location button, preview slider
+  audio/
+    index.js            the Sound API the app calls
+    context.js          shared WebAudio graph + helpers
+    music.js            lofi chords, bass, drums, lead; the three vibes (VIBES) live here
+    ambience.js         rain, wind, water, crickets, birds, thunder, creak
+```

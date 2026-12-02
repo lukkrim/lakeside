@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lakeside Swing</title>
+<meta name="description" content="A lofi ASCII lakeside: a rope swing under an old tree, with seasons, weather and time of day.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles/base.css">
+<link rel="stylesheet" href="styles/hud.css">
+<link rel="stylesheet" href="styles/dock.css">
+<link rel="stylesheet" href="styles/responsive.css">
+</head>
+<body>
+<canvas id="scene" aria-label="Animated ASCII scene: a rope swing hanging from an old tree over a lake, with forest and mountains behind"></canvas>
+
+<div id="hint" class="hud gone">♪ click anywhere to start the music</div>
+
+<div id="clock" class="hud">
+  <i class="rec"></i><span id="c-t">t 0.00s</span><span id="c-fps" class="dim">60 fps</span>
+</div>
+
+<div id="hud" class="hud">
+  <div class="brand">lakeside<span>.ascii</span></div>
+  <div class="stats">
+    <span id="s-season">summer</span>
+    <span>sparkles <b id="s-spark">0</b></span>
+    <span>flakes <b id="s-flakes">0</b></span>
+    <span>swing <b id="s-swing">+0.0°</b></span>
+  </div>
+</div>
+
+<aside id="dock" aria-label="Scene controls">
+  <button id="dock-head" type="button" aria-expanded="true" aria-controls="dock-body">
+    <span class="swatch"></span>
+    <span id="dock-summary">summer · clear · day</span>
+    <span id="np" class="np"></span>
+    <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 7.5 6 4.5 9 7.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <div id="dock-body">
+    <div class="group"><div class="lbl">season</div><div class="seg" data-key="season"></div></div>
+    <div class="group"><div class="lbl">weather</div><div class="seg" data-key="weather"></div></div>
+    <div class="group"><div class="lbl">time</div><div class="seg" data-key="time"></div></div>
+    <div class="group" id="sun-group" hidden><div class="lbl">sun</div>
+      <div class="sun-box">
+        <div class="sun-line"><span id="sun-info">sunrise — · sunset —</span><button id="geo-btn" type="button" class="link">use my location</button></div>
+        <div class="sun-line">
+          <input id="scrub" type="range" min="0" max="1439" step="1" aria-label="Preview the time of day">
+          <span id="scrub-label">live</span>
+          <button id="scrub-now" type="button" class="link" hidden>back to now</button>
+        </div>
+      </div>
+    </div>
+    <div class="rule"></div>
+    <div class="group"><div class="lbl">style</div><div class="seg" data-key="mode"></div></div>
+    <div class="group"><div class="lbl">detail</div><div class="seg" data-key="detail"></div></div>
+    <div class="group"><div class="lbl">scene</div>
+      <div class="seg"><button type="button" data-toggle="lights" aria-pressed="true" title="String of lights on the branch; they glow at dawn, dusk and night">fairy lights</button></div>
+    </div>
+    <div class="group"><div class="lbl">sound</div>
+      <div class="seg-row">
+        <div class="seg">
+          <button type="button" data-toggle="music" aria-pressed="true">music</button>
+          <button type="button" data-toggle="amb" aria-pressed="true">ambience</button>
+        </div>
+        <input id="vol" type="range" min="0" max="1" step="0.01" aria-label="Volume">
+      </div>
+    </div>
+    <div class="group"><div class="lbl">vibe</div><div class="seg" data-key="vibe"></div></div>
+    <div class="hint-line">tap the scene to push the swing · <kbd>H</kbd> hide · <kbd>F</kbd> fullscreen · <button id="ap-help" type="button" class="link">autoplay?</button></div>
+  </div>
+</aside>
+
+<div id="autoplay-tip" role="dialog" aria-labelledby="ap-title" hidden>
+  <div id="ap-title">♪ Want the music to start by itself next time?</div>
+  <p id="ap-body"></p>
+  <div class="ap-actions"><button id="ap-ok" type="button">Got it</button></div>
+</div>
+
+<div id="toast" class="hud" role="status"></div>
+<div id="nogl" hidden>This scene needs WebGL2. Try a recent Chrome, Safari, Firefox or Edge.</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

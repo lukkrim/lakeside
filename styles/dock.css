@@ -1,0 +1,50 @@
+/* The control panel and its segmented buttons. */
+#dock{position:fixed;right:18px;bottom:18px;width:404px;max-width:calc(100vw - 28px);
+  background:var(--panel);backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25);
+  border:1px solid var(--line);border-radius:16px;box-shadow:0 30px 70px -24px rgba(0,0,0,.75);
+  transition:opacity .45s ease,transform .45s ease;z-index:5}
+#dock-head{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;cursor:pointer;
+  font-size:11px;color:var(--fg);border-radius:16px}
+#dock-head:focus-visible{outline:1px solid var(--accent);outline-offset:-1px}
+#dock-head .swatch{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent);flex:none;transition:background .8s,box-shadow .8s}
+#dock-summary{letter-spacing:.04em}
+#dock-head .np{margin-left:auto;color:var(--faint);font-size:10.5px;white-space:nowrap}
+#dock-head .chev{width:12px;height:12px;color:var(--faint);transition:transform .35s ease;flex:none}
+#dock.collapsed #dock-head .chev{transform:rotate(180deg)}
+#dock-body{display:grid;gap:9px;padding:2px 14px 13px;overflow:hidden;transition:max-height .45s ease,opacity .3s ease,padding .45s ease;max-height:640px}
+#dock.collapsed #dock-body{max-height:0;opacity:0;padding-top:0;padding-bottom:0}
+.group{display:grid;grid-template-columns:62px 1fr;align-items:center;gap:8px}
+.lbl{font-size:9.5px;text-transform:uppercase;letter-spacing:.16em;color:var(--faint)}
+.seg{display:flex;flex-wrap:wrap;gap:2px}
+.seg-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pipe{width:1px;height:14px;background:var(--line)}
+.seg button{all:unset;box-sizing:border-box;cursor:pointer;font-size:11px;line-height:1;padding:6px 8px;border-radius:999px;color:var(--dim);
+  transition:background .2s,color .2s,box-shadow .2s;white-space:nowrap}
+.seg button:hover{color:var(--fg);background:rgba(255,255,255,.06)}
+.seg button:focus-visible{box-shadow:0 0 0 1px var(--accent)}
+.seg button[aria-pressed="true"]{color:var(--accent-ink);background:var(--accent);box-shadow:0 0 18px -4px var(--accent)}
+.rule{height:1px;background:var(--line);margin:2px 0}
+#vol{-webkit-appearance:none;appearance:none;width:78px;height:2px;background:rgba(255,255,255,.16);border-radius:2px;outline:none;margin-left:auto}
+#vol::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;border-radius:50%;background:var(--fg);cursor:pointer;border:0}
+#vol::-moz-range-thumb{width:11px;height:11px;border-radius:50%;background:var(--fg);cursor:pointer;border:0}
+.hint-line{font-size:10px;color:var(--faint);padding-top:2px}
+kbd{font-family:inherit;font-size:9.5px;padding:1px 4px;border:1px solid var(--line);border-radius:4px;color:var(--dim)}
+
+/* fades out when idle, unless hovered or focused */
+body.idle #dock:not(:hover):not(:focus-within){opacity:0;transform:translateY(8px);pointer-events:none}
+.hint-line .link{all:unset;cursor:pointer;color:var(--dim);text-decoration:underline;text-underline-offset:2px}
+.hint-line .link:hover{color:var(--fg)}
+.hint-line .link:focus-visible{outline:1px solid var(--accent);outline-offset:2px}
+
+/* sun row (auto time only): today's sunrise/sunset, location choice, preview slider */
+.group[hidden]{display:none}
+.sun-box{display:grid;gap:6px;font-size:10.5px;color:var(--dim)}
+.sun-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sun-line .link{all:unset;cursor:pointer;color:var(--fg);text-decoration:underline;text-underline-offset:2px;font-size:10.5px}
+.sun-line .link:hover{color:var(--accent)}
+.sun-line .link:focus-visible{outline:1px solid var(--accent);outline-offset:2px}
+#scrub{-webkit-appearance:none;appearance:none;flex:1;min-width:120px;height:2px;border-radius:2px;outline:none;
+  background:linear-gradient(90deg,#1b2340 0%,#e7a46a 27%,#9cc4e6 40%,#9cc4e6 64%,#e7a46a 72%,#1b2340 85%)}
+#scrub::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:var(--fg);cursor:pointer;border:0;box-shadow:0 0 8px rgba(255,220,160,.5)}
+#scrub::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--fg);cursor:pointer;border:0}
+#scrub-label{min-width:56px;color:var(--fg);font-variant-numeric:tabular-nums}
