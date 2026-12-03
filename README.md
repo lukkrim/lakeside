@@ -17,6 +17,18 @@ python3 lakeside/tools/serve.py
 Then visit http://localhost:5181. This small server tells the browser not to cache, so a reload
 always picks up your latest edits (plain `python3 -m http.server` lets Chrome keep old CSS/JS).
 
+## Deploying
+
+The site is served by GitHub Pages from `main`. Every CSS and JS file is loaded as
+`file?v=<hash>`, so after a push each changed file is fetched fresh and unchanged files stay
+cached, and visitors never get a mix of old and new code. `tools/stamp.py` writes those
+versions into `index.html` (an import map for the modules); a pre-commit hook runs it for you.
+Install the hook once per clone:
+
+```bash
+sh tools/install-hooks.sh
+```
+
 ## Where things live
 
 ```

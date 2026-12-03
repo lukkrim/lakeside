@@ -8,10 +8,57 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles/base.css">
-<link rel="stylesheet" href="styles/hud.css">
-<link rel="stylesheet" href="styles/dock.css">
-<link rel="stylesheet" href="styles/responsive.css">
+<link rel="stylesheet" href="styles/base.css?v=7f9d21f210">
+<link rel="stylesheet" href="styles/hud.css?v=1b83ad53a5">
+<link rel="stylesheet" href="styles/dock.css?v=4135d1de92">
+<link rel="stylesheet" href="styles/responsive.css?v=6c0a0af710">
+<!-- stamp:start -->
+<script type="importmap">
+{
+ "imports": {
+  "./src/audio/ambience.js": "./src/audio/ambience.js?v=7ec434feb7",
+  "./src/audio/context.js": "./src/audio/context.js?v=7be024f4cb",
+  "./src/audio/index.js": "./src/audio/index.js?v=b6653edb75",
+  "./src/audio/music.js": "./src/audio/music.js?v=711a0c3f7d",
+  "./src/config/presets.js": "./src/config/presets.js?v=dea68bfe4a",
+  "./src/core/storage.js": "./src/core/storage.js?v=e0fa3b311e",
+  "./src/core/utils.js": "./src/core/utils.js?v=3016988906",
+  "./src/main.js": "./src/main.js?v=91aef89fec",
+  "./src/render/atlas.js": "./src/render/atlas.js?v=a3f9c94364",
+  "./src/render/gl.js": "./src/render/gl.js?v=b0879c7eb7",
+  "./src/render/renderer.js": "./src/render/renderer.js?v=e73e531628",
+  "./src/render/shaders/bloom.frag.js": "./src/render/shaders/bloom.frag.js?v=b59eb2082f",
+  "./src/render/shaders/common.glsl.js": "./src/render/shaders/common.glsl.js?v=36f22e816d",
+  "./src/render/shaders/display.frag.js": "./src/render/shaders/display.frag.js?v=a9b23d57e9",
+  "./src/render/shaders/effects.glsl.js": "./src/render/shaders/effects.glsl.js?v=037e4b5b76",
+  "./src/render/shaders/fullscreen.vert.js": "./src/render/shaders/fullscreen.vert.js?v=52b653d160",
+  "./src/render/shaders/scene-main.glsl.js": "./src/render/shaders/scene-main.glsl.js?v=0feb10280a",
+  "./src/render/shaders/scene.frag.js": "./src/render/shaders/scene.frag.js?v=857f760df3",
+  "./src/render/shaders/scenery.glsl.js": "./src/render/shaders/scenery.glsl.js?v=260b2ce24e",
+  "./src/render/shaders/shadows.glsl.js": "./src/render/shaders/shadows.glsl.js?v=e2da2528cc",
+  "./src/render/shaders/shore.glsl.js": "./src/render/shaders/shore.glsl.js?v=e93fa34b15",
+  "./src/render/shaders/swing.glsl.js": "./src/render/shaders/swing.glsl.js?v=1166d6c708",
+  "./src/render/shaders/tree.glsl.js": "./src/render/shaders/tree.glsl.js?v=e61a2af7ce",
+  "./src/render/shaders/water.glsl.js": "./src/render/shaders/water.glsl.js?v=871a205e27",
+  "./src/state/grid.js": "./src/state/grid.js?v=b1d2da7d12",
+  "./src/state/params.js": "./src/state/params.js?v=69957fdec6",
+  "./src/state/settings.js": "./src/state/settings.js?v=adc3ee43e5",
+  "./src/ui/autoplay-tip.js": "./src/ui/autoplay-tip.js?v=cfbd2a8d15",
+  "./src/ui/dock.js": "./src/ui/dock.js?v=31359a9384",
+  "./src/ui/dom.js": "./src/ui/dom.js?v=7eee12bfba",
+  "./src/ui/hud.js": "./src/ui/hud.js?v=d08282648a",
+  "./src/ui/input.js": "./src/ui/input.js?v=f7a7e1d639",
+  "./src/ui/pickers.js": "./src/ui/pickers.js?v=7babe0fb05",
+  "./src/ui/settings-sheet.js": "./src/ui/settings-sheet.js?v=0d1988bd8b",
+  "./src/ui/sun-panel.js": "./src/ui/sun-panel.js?v=4f02a38c57",
+  "./src/world/bake.js": "./src/world/bake.js?v=e752b7328d",
+  "./src/world/dynamics.js": "./src/world/dynamics.js?v=6215729a3e",
+  "./src/world/place.js": "./src/world/place.js?v=870abfc51e",
+  "./src/world/sun.js": "./src/world/sun.js?v=716ef50e7b"
+ }
+}
+</script>
+<!-- stamp:end -->
 </head>
 <body>
 <canvas id="scene" aria-label="Animated ASCII scene: a rope swing hanging from an old tree over a lake, with forest and mountains behind"></canvas>
@@ -114,6 +161,6 @@
 <div id="toast" class="hud" role="status"></div>
 <div id="nogl" hidden>This scene needs WebGL2. Try a recent Chrome, Safari, Firefox or Edge.</div>
 
-<script type="module" src="src/main.js"></script>
+<script type="module" src="src/main.js?v=91aef89fec"></script>
 </body>
 </html>
