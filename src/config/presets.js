@@ -3,13 +3,13 @@
 
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 export const SP = {
-  spring: { foliage: .82, strand: .8, strandLen: .9, leafD: [.16, .30, .12], leafM: [.42, .62, .26], leafL: [.80, .91, .52], accent: [1, .74, .84], accentAmt: .26,
+  spring: { foliage: .87, strand: .8, strandLen: .9, leafD: [.16, .30, .12], leafM: [.42, .62, .26], leafL: [.80, .91, .52], accent: [1, .74, .84], accentAmt: .26,
     grassD: [.13, .29, .10], grassL: [.52, .76, .30], water: [.10, .34, .26], forestD: [.08, .22, .10], forestL: [.50, .74, .32], forestAcc: [.98, .76, .86], forestAccAmt: .14, bareForest: 0,
     flowers: 1, litter: 0, rays: .8, petals: 1, leaves: 0, mtnSnow: .45, ff: .5, crick: .4, birds: 1, sparkle: .85, bark: [.31, .28, .24] },
   summer: { foliage: 1, strand: 1, strandLen: 1, leafD: [.07, .19, .05], leafM: [.27, .50, .12], leafL: [.72, .88, .32], accent: [.92, .96, .52], accentAmt: .04,
     grassD: [.09, .24, .06], grassL: [.48, .72, .18], water: [.05, .34, .20], forestD: [.04, .16, .06], forestL: [.42, .70, .18], forestAcc: [.76, .86, .30], forestAccAmt: .1, bareForest: 0,
     flowers: .5, litter: 0, rays: 1, petals: 0, leaves: .06, mtnSnow: .12, ff: 1, crick: 1, birds: 1, sparkle: 1, bark: [.30, .27, .23] },
-  autumn: { foliage: .84, strand: .8, strandLen: .85, leafD: [.36, .11, .04], leafM: [.84, .40, .10], leafL: [1, .75, .28], accent: [.90, .22, .10], accentAmt: .2,
+  autumn: { foliage: .78, strand: .8, strandLen: .85, leafD: [.36, .11, .04], leafM: [.84, .40, .10], leafL: [1, .75, .28], accent: [.90, .22, .10], accentAmt: .2,
     grassD: [.27, .24, .10], grassL: [.74, .62, .27], water: [.10, .26, .22], forestD: [.22, .11, .05], forestL: [.94, .60, .20], forestAcc: [.78, .18, .08], forestAccAmt: .35, bareForest: .1,
     flowers: 0, litter: .9, rays: .75, petals: 0, leaves: 1, mtnSnow: .4, ff: .1, crick: .5, birds: .6, sparkle: .85, bark: [.30, .25, .20] },
   winter: { foliage: 0, strand: .55, strandLen: .8, leafD: [.20, .15, .11], leafM: [.36, .27, .19], leafL: [.56, .45, .33], accent: [.7, .45, .28], accentAmt: .1,
@@ -46,7 +46,7 @@ export const OPTIONS = {
   weather: [['clear', 'clear'], ['cloudy', 'cloudy'], ['rain', 'rain'], ['storm', 'storm'], ['fog', 'fog'], ['snow', 'snow']],
   time: [['dawn', 'dawn'], ['day', 'day'], ['dusk', 'dusk'], ['night', 'night'], ['auto', 'auto']],
   mode: [['dots', 'dots'], ['ascii', 'ascii']],
-  detail: [['ultra', 'ultra'], ['fine', 'fine'], ['normal', 'normal'], ['chunky', 'chunky']],
+  detail: [['chunky', 'chunky'], ['normal', 'normal'], ['fine', 'fine'], ['ultra', 'ultra']], // low → high, so → means more detail
   // music chord loops (defined in audio/music.js); the third item is the hover tooltip
   vibe: [
     ['cozy', 'cozy', 'Dm9 · G13 · Cmaj9 · Am9 — warm jazz café, 72 bpm'],

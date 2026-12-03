@@ -3,7 +3,7 @@
 // Autoplay: browsers only let a page make sound after the visitor clicks, taps or presses a
 // key (unless they've allowed autoplay for the site). So we create the audio graph on load and
 // ask to start; if the browser says "not yet", it stays paused and resumes on the first gesture.
-import { A, st, set, createContext } from './context.js';
+import { A, st, set, createContext, masterLevel } from './context.js';
 import { setupMusic, syncMusic, currentChord, setVibe } from './music.js';
 import { setupAmbience, updateAmbience, thunder, creak } from './ambience.js';
 
@@ -29,7 +29,9 @@ export const Sound = {
   setMusic(on) { st.music = on; syncMusic(); },
   setVibe,
   setAmb(on) { st.amb = on; if (A.ac) set(A.ambBus.gain, on ? 1 : 0, 0.3); },
-  setVol(v) { st.vol = v; if (A.ac) set(A.master.gain, v, 0.08); },
+  setVol(v) { st.vol = v; if (A.ac) set(A.master.gain, masterLevel(), 0.08); },
+  // Mute everything without touching the music/ambience switches, so unmuting restores them.
+  setMuted(m) { st.muted = m; if (A.ac) set(A.master.gain, masterLevel(), 0.08); },
   update: updateAmbience,
   thunder,
   creak,

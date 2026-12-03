@@ -8,6 +8,7 @@ import { pushSwing } from '../world/dynamics.js';
 import { Sound } from '../audio/index.js';
 import { choose, toggle, refresh } from './dock.js';
 import { $ } from './dom.js';
+import { toggleSettings, closeSettings, settingsOpen } from './settings-sheet.js';
 
 // Hide the panel and cursor after a few seconds without input.
 let idleT = null;
@@ -20,13 +21,13 @@ export function wake() {
 // Browsers only allow audio after a user gesture, so any click/tap/key (panel buttons
 // included) resumes it if autoplay was blocked on load.
 function firstGesture() {
-  if (Sound.running || !(Sound.state.music || Sound.state.amb)) return;
+  if (Sound.running || Sound.state.muted || !(Sound.state.music || Sound.state.amb)) return;
   Sound.start();
 }
 
 // Keep the "click to start" prompt in sync with whether sound is actually playing.
 export function syncAudioPrompt() {
-  const want = Sound.state.music || Sound.state.amb;
+  const want = (Sound.state.music || Sound.state.amb) && !Sound.state.muted;
   const waiting = want && !Sound.running;
   $('hint').textContent = (matchMedia('(pointer: coarse)').matches ? '♪ tap' : '♪ click') + ' anywhere to start the music';
   $('hint').classList.toggle('gone', !waiting);
@@ -36,17 +37,35 @@ export function syncAudioPrompt() {
 
 const cycle = key => { const o = OPTIONS[key].map(x => x[0]); choose(key, o[(o.indexOf(ui[key]) + 1) % o.length]); };
 
+// Fullscreen. Normally the browser grabs Esc to leave fullscreen before the page sees it.
+// Chrome and Edge let a page "keyboard lock" Esc while fullscreen, so Esc can close Settings
+// first and exit fullscreen on the next press. Other browsers keep their own Esc behaviour.
+async function enterFullscreen() {
+  const el = document.documentElement;
+  if (!el.requestFullscreen) return;
+  try { await el.requestFullscreen({ navigationUI: 'hide' }); } catch (e) { return; }
+  try { await navigator.keyboard?.lock?.(['Escape']); } catch (e) { /* not supported */ }
+}
+function exitFullscreen() { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+const toggleFullscreen = () => (document.fullscreenElement ? exitFullscreen() : enterFullscreen());
+
+// Space/Enter on a focused button should press that button, not trigger a shortcut.
+const isControl = el => !!el && el.closest && !!el.closest('button, input, select, textarea, a, [contenteditable], [role=slider]');
+
 function onKey(e) {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key.toLowerCase();
-  if (k === 'h') document.body.classList.toggle('zen');
-  else if (k === 'f') { if (!document.fullscreenElement) document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); else document.exitFullscreen(); }
+  if (k === 'escape') { if (settingsOpen()) closeSettings(); else exitFullscreen(); return; }
+  if ((k === ' ' || k === 'enter') && isControl(e.target)) return;
+  if (k === ',') toggleSettings();
+  else if (k === 'h') { closeSettings(); document.body.classList.toggle('zen'); }
+  else if (k === 'f') toggleFullscreen();
   else if (k === ' ') { e.preventDefault(); pushSwing(0); }
   else if (k === 's') cycle('season');
   else if (k === 'w') cycle('weather');
   else if (k === 't') cycle('time');
   else if (k === 'd') cycle('mode');
-  else if (k === 'm') toggle('music');
+  else if (k === 'm') toggle('mute');
   else if (k === 'v') cycle('vibe');
 }
 
@@ -56,6 +75,7 @@ export function bindInput() {
   for (const ev of ['pointerdown', 'pointerup', 'keydown', 'touchend']) window.addEventListener(ev, firstGesture, true);
   Sound.onChange(syncAudioPrompt);
   window.addEventListener('keydown', onKey);
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) navigator.keyboard?.unlock?.(); });
   canvas.addEventListener('pointerdown', e => pushSwing(e.clientX / window.innerWidth));
   let resizeT = null;
   window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(resize, 160); });

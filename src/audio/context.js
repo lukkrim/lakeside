@@ -11,7 +11,8 @@ export const A = {
 };
 
 // User-facing switches (persisted by the dock).
-export const st = { music: true, amb: true, vol: 0.6, started: false };
+export const st = { music: true, amb: true, vol: 0.6, muted: false, started: false };
+export const masterLevel = () => (st.muted ? 0 : st.vol);
 
 export const gain = v => { const g = A.ac.createGain(); g.gain.value = v; return g; };
 export const biq = (type, f, q) => { const b = A.ac.createBiquadFilter(); b.type = type; b.frequency.value = f; if (q != null) b.Q.value = q; return b; };
@@ -39,7 +40,7 @@ export function buf(kind, sec) {
 // Builds the context, master chain and the two buses.
 export function createContext() {
   A.ac = new (window.AudioContext || window.webkitAudioContext)();
-  A.master = gain(st.vol);
+  A.master = gain(masterLevel());
   const comp = A.ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3;
   chain(A.master, comp, A.ac.destination);
   A.ambBus = gain(st.amb ? 1 : 0); A.ambBus.connect(A.master);

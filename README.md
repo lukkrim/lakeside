@@ -11,10 +11,11 @@ Live: https://lukkrim.github.io/lakeside/
 It uses ES modules, so open it through a local server rather than double-clicking the file:
 
 ```bash
-python3 -m http.server 5181 --directory lakeside
+python3 lakeside/tools/serve.py
 ```
 
-Then visit http://localhost:5181.
+Then visit http://localhost:5181. This small server tells the browser not to cache, so a reload
+always picks up your latest edits (plain `python3 -m http.server` lets Chrome keep old CSS/JS).
 
 ## Where things live
 
@@ -56,7 +57,9 @@ src/
       bloom.frag.js     glow blur
       display.frag.js   draws each cell as a dot or ASCII glyph
   ui/
-    dock.js             control panel
+    dock.js             control panel (season, weather, time, vibe) and all option buttons
+    settings-sheet.js   settings sheet (display, sound, help): open/close, focus, Esc
+    pickers.js          game-menu controls in settings: ‹ value › pickers, switches, ↑↓/←→ keys
     hud.js              stats line, clock, toasts
     input.js            mouse, touch, keyboard, resize
     autoplay-tip.js     one-time 'how to allow autoplay' tip for the visitor's browser

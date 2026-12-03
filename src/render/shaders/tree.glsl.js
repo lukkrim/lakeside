@@ -32,19 +32,22 @@ vec4 leafLayer(vec2 p, float seed, float tilt, float flutter){
 
 // The canopy is a union of round clumps. Returns the clump this cell belongs to:
 // (r = distance / radius, offset to centre / radius, id), or r = 9 when no clump covers it.
-// Only clumps that exist at this canopy density count, so outlines stay round and puffy.
-vec4 clumpsAt(vec2 p, float pot, float thr){
-  vec2 n=floor(p), f=fract(p); vec4 best=vec4(9.,0.,0.,0.);
+// grow (0..1) says how far that clump has grown in: as the season gains leaves, each clump
+// appears on its own schedule (set by its id) and swells from a tiny tuft to full size,
+// so spring arrives gradually instead of everything popping in at once.
+vec4 clumpsAt(vec2 p, float pot, float thr, out float grow){
+  vec2 n=floor(p), f=fract(p); vec4 best=vec4(9.,0.,0.,0.); grow=0.;
   for(int j=-2;j<=2;j++) for(int i=-2;i<=2;i++){
     vec2 g=vec2(float(i),float(j));
     float id=h21(n+g+5.3);
     float pr=pot*(.62+.6*id)-thr;                   // how strongly this clump exists here
     if(pr<=0.) continue;
+    float gr=smoothstep(0.,.2,pr);
     vec2 o=g+.25+.5*h22(n+g+11.)-f;
-    // weak clumps (thin canopy edges, autumn) are smaller rather than cut off, so outlines stay round
-    float R=(.62+.22*h21(vec2(id*91.,1.)))*(.45+.55*smoothstep(0.,.15,pr));
+    float R=(.62+.22*h21(vec2(id*91.,1.)))*gr;      // grows from nothing
+    if(R<.02) continue;
     float r=length(o)/R;
-    if(r<best.x) best=vec4(r, o/R, id);
+    if(r<best.x){ best=vec4(r, o/R, id); grow=gr; }
   }
   return best;
 }
@@ -82,7 +85,8 @@ vec4 strands(ivec2 c){
       if(float(abs(k))>reach) continue;
       int col=c.x+k; if(col<0||col>=Wi) continue;
       vec4 s=texelFetch(uCol, ivec2(col,layer), 0);
-      if(s.w>uStrand) continue;
+      float vis=clamp((uStrand-s.w)/.04+.5,0.,1.);    // vines fade in/out one by one as seasons change
+      if(vis<=0.) continue;
       float len=s.y*uStrandLen; float f0=(cy-s.x)/len;
       if(f0<-.02 || f0>1.+LL*2./len) continue;
       // leaves: hang down and outward, alternating sides
@@ -101,7 +105,7 @@ vec4 strands(ivec2 c){
           float w=.42*LL*pow(max(0.,1.-u*u),.65)*(1.-.3*u);
           float v=(o.y*dir.x-o.x*dir.y)/max(w,1e-3); if(abs(v)>1.) continue;
           float hh=h21(vec2(li*1.7,float(col)+float(layer)*9.));
-          return vec4(leafColor(vec4(1.,u,v,hh), .45+.3*hh+fb*.15+gRay*.8, 1.), .96);
+          return vec4(leafColor(vec4(1.,u,v,hh), .45+.3*hh+fb*.15+gRay*.8, 1.), .96*vis);
         }
       }
       // thin stem (bare twig in winter)
@@ -109,7 +113,7 @@ vec4 strands(ivec2 c){
         float dx=abs(cx-(float(col)+vineSway(s,f0,amp)));
         if(dx<max(.45,.32*uPS)){
           vec3 sc=mix(uBark*1.1, uLeafD, uFoliage*.6)*(.8+.4*h21(vec2(float(col),cy)));
-          stem=vec4(sc, .85*(1.-smoothstep(.9,1.,f0)*.6));
+          stem=vec4(sc, .85*vis*(1.-smoothstep(.9,1.,f0)*.6));
         }
       }
     }
@@ -138,9 +142,15 @@ vec4 nearLayer(ivec2 c, vec2 q){
     vec2 sw=vec2(sin(uT*.8+q.y*6.)*(.4+uWind*1.6)+sin(uT*2.3+q.x*9.)*uWind*.4,
                  cos(uT*.7+q.x*5.)*(.2+uWind*.6))*.0045;
     vec2 qq=q+sw*(.4+a.b*.6);
-    float thr=1.55-uFoliage*.8;
-    vec4 cl=clumpsAt(qq*vec2(19.,21.), a.b, thr);
-    bool core=a.b>.92 && a.b*1.2>thr+.3;              // deep inside the crown, between clumps
+    // thr falls steadily as the season gains leaves; the 0..1 foliage range is mapped onto the
+    // band where clumps actually switch on, so leaves come and go evenly over the whole change
+    float thr=1.13-uFoliage*.38;
+    float grow; vec4 cl=clumpsAt(qq*vec2(19.,21.), a.b, thr, grow);
+    // the dense core deep inside the crown: an irregular, noisy region (not a smooth shape),
+    // whose rim is drawn only with leaves so the silhouette stays leafy
+    float coreScore=a.b*1.2+(fbm3(qq*vec2(26.,30.))-.5)*.6-(thr+.3);
+    float coreAmt=smoothstep(0.,.14,coreScore);
+    bool core=coreScore>0.;
     if(cl.x<1.15 || core){
       float r=cl.x;
       vec2 off=-cl.yz;                                 // centre -> this cell
@@ -150,11 +160,16 @@ vec4 nearLayer(ivec2 c, vec2 q){
       float flut=.05+uWind*.2;
       vec4 lf=leafLayer(qq*78., 3.1, 1.45, flut);       // front leaves, mostly drooping
       vec4 lb=leafLayer(qq*101.+17., 7.7, 1.1, flut);  // back layer, smaller and darker
+      // a young clump shows only some of its leaves; near bare, the last leaves thin out one by one
+      float fade=smoothstep(0.,.22,uFoliage);
+      float fill=(.3+.7*grow)*fade;
       vec3 col=vec3(0.); float al=0.;
-      if(lf.x>0. && r<1.12){ col=leafColor(lf, light, .6+.4*depth); al=1.; }   // leaves poke past the outline
-      else if(lb.x>0. && (r<1. || core)){ col=leafColor(lb, light*(core&&r>1.?.5:.7), .45); al=1.; }
-      else if(r<.9){ col=uLeafD*(.22+.3*light); al=1.; }                       // dark gaps deep inside
-      else if(core){ col=mix(uLeafD,uLeafM,.2)*(.32+.2*vn(q*H*.35)); al=1.; }     // shadowed core between clumps
+      if(lf.x>0. && r<1.12 && lf.w<fill){ col=leafColor(lf, light, .6+.4*depth); al=1.; }   // leaves poke past the outline
+      else if(lb.x>0. && ((r<1. && lb.w<fill) || lb.w<coreAmt*1.05*fade)){ col=leafColor(lb, light*(r>1.?.5:.7), .45); al=1.; }
+      // dark gaps deep inside; kept to the inner part of each clump (more inside the core),
+      // so a clump's outer edge is only leaves and never a smooth round disc
+      else if(r<.58+.32*coreAmt+.12*(vn(q*H*.5)-.5)){ col=uLeafD*(.22+.3*light); al=smoothstep(.45,.95,grow)*fade; }
+      else if(coreAmt>.55){ col=mix(uLeafD,uLeafM,.2)*(.32+.2*vn(q*H*.35)); al=smoothstep(.55,1.,coreAmt)*fade; } // shadowed core
       if(al>0.){
         res.rgb=mix(res.rgb,col,al); res.a=max(res.a,al);
       }

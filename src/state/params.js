@@ -103,14 +103,23 @@ function targets() {
   return T;
 }
 
+// Most values ease over ~1.3s. Vines take longer, so a new season grows in over several seconds.
+const SLOW = { strand: 3.5, strandLen: 3.5, leaves: 5 }; // leaves = falling leaves: keep falling while the crown empties
+// Leafiness moves at a steady rate instead of easing: the leaf clumps switch on and off at
+// thresholds that sit close together, so a fast-then-slow ease made almost every leaf drop
+// in the first half second of autumn -> winter. Rates are per second [growing, falling]:
+// bare -> full spring in ~4s, leaf fall over ~6s, each with a short soft landing.
+const RATE = { foliage: [0.22, 0.125] };
+
 // P holds the live, eased values that the renderer reads every frame.
 export let P = null;
 export function stepParams(dt, instant) {
   const T = targets();
   if (!P || instant) { P = {}; for (const k in T) P[k] = Array.isArray(T[k]) ? T[k].slice() : T[k]; return; }
-  const k = 1 - Math.exp(-dt / 1.3);
   for (const key in T) {
     const tv = T[key];
+    if (RATE[key]) { const d = tv - P[key], r = RATE[key][d > 0 ? 0 : 1] * dt * Math.min(1, 0.25 + Math.abs(d) * 6); P[key] += Math.abs(d) <= r ? d : Math.sign(d) * r; continue; }
+    const k = 1 - Math.exp(-dt / (SLOW[key] || 1.3));
     if (Array.isArray(tv)) { const a = P[key]; for (let i = 0; i < tv.length; i++) a[i] += (tv[i] - a[i]) * k; }
     else if (typeof tv === 'number') P[key] += (tv - P[key]) * k;
   }

@@ -23,7 +23,9 @@ vec3 lake(vec2 q, ivec2 c, inout float glow){
   float dy=((w1-.5)*.05+(w2-.5)*.02)*(z+.08)*amp;
   float dx=(w2-.5)*.025*z*amp;
   gWave=vec2(dx,dy);
-  vec3 refl=background(vec2(p+dx, HZ-(v-HZ)*.3+dy));
+  // ripples stretch reflections a little (x1.8), like real water with a light breeze; more than
+  // that turns blossom trees into tall grey columns
+  vec3 refl=background(vec2(p+dx, HZ-(v-HZ)*.55+dy));
   float murk=fbm3(vec2(X*.4+uT*.02, D*.8));
   vec3 deep=uWater*(.65+.7*murk)*mix(1.05,.7,z)*(.4+.6*luma(gHz));
   float fres=mix(.88,.35,pow(z,.8))*(1.-uRain*.25);

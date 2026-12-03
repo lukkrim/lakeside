@@ -55,10 +55,12 @@ export function bakeScene() {
     for (let s = 0; s <= 40; s++) { const f = s / 40; stamp(lerp(sx, ex, f), lerp(sy, ey, f * f), lerp(0.014, 0.004, f)); }
   }
   // twigs (show in winter, mostly hidden by leaves otherwise)
-  function twig(x, y, ang, len, r, depth) {
+  const tips = []; // twig ends: small leaf sprays grow here
+  function twig(x, y, ang, len, r, depth, up = Math.sin(ang) < 0) {
+    if (depth === 0 && up) tips.push([x + Math.cos(ang) * len, y + Math.sin(ang) * len]);
     const steps = Math.ceil(len * H * 2), ex = x + Math.cos(ang) * len, ey = y + Math.sin(ang) * len;
     for (let s = 0; s <= steps; s++) { const f = s / steps; stamp(lerp(x, ex, f), lerp(y, ey, f), r * (1 - 0.35 * f)); }
-    if (depth > 0) for (const sgn of [-1, 1]) twig(ex, ey, ang + sgn * (0.35 + rand() * 0.35), len * (0.5 + rand() * 0.2), r * 0.75, depth - 1);
+    if (depth > 0) for (const sgn of [-1, 1]) twig(ex, ey, ang + sgn * (0.35 + rand() * 0.35), len * (0.5 + rand() * 0.2), r * 0.75, depth - 1, up);
   }
   limbs.forEach((L, li) => {
     const n = li === 2 ? 6 : 16;
@@ -74,16 +76,60 @@ export function bakeScene() {
     if (y === 0 || cell[i - W * 4] < 0.3) cell2[i + 2] = 1;
   }
   // canopy potential
-  function cstamp(px, pv, rc) {
-    const cx = px * H, cy = pv * H, rr = rc * H;
-    for (let y = Math.max(0, Math.floor(cy - rr)); y <= Math.min(H - 1, Math.ceil(cy + rr)); y++)
+  const crand = rng(4242);
+  function cstamp(px, pv, rc, w, sq = 1) {
+    const cx = px * H, cy = pv * H, rr = rc * H, ry = rr * sq;
+    for (let y = Math.max(0, Math.floor(cy - ry)); y <= Math.min(H - 1, Math.ceil(cy + ry)); y++)
       for (let x = Math.max(0, Math.floor(cx - rr)); x <= Math.min(W - 1, Math.ceil(cx + rr)); x++) {
-        const d = Math.hypot(x + .5 - cx, y + .5 - cy) / rr; if (d >= 1) continue;
-        const i = (y * W + x) * 4 + 2; cell[i] = Math.max(cell[i], Math.min(1, (1 - d) * 1.7));
+        const d = Math.hypot((x + .5 - cx) / rr, (y + .5 - cy) / ry); if (d >= 1) continue;
+        const i = (y * W + x) * 4 + 2, v = Math.min(1, (1 - d) * 1.5 * (w ?? 1)); cell[i] = 1 - (1 - cell[i]) * (1 - v); // overlapping clusters blend into one mass
       }
   }
-  limbs.forEach((L, li) => { for (let k = 0; k <= 140; k++) { const t = k / 140, [x, y] = bez(L.P, t); if (x < -0.2 || x > R + 0.2) continue; const rc = (0.085 + 0.065 * Math.sin(t * Math.PI)) * (li === 2 ? 0.9 : 1); cstamp(x, y - rc * 0.35, rc); } });
-  cstamp(trunkX(0.05), 0.02, 0.2); cstamp(trunkX(0.05) - 0.15, -0.01, 0.17);
+  // one leaf cluster = a few overlapping, slightly flattened blobs, so none comes out as a ball
+  function cluster(px, pv, rc, w) {
+    const n = 3 + Math.floor(crand() * 3);
+    for (let k = 0; k < n; k++) {
+      const a = crand() * Math.PI * 2, o = rc * (0.25 + 0.45 * crand());
+      cstamp(px + Math.cos(a) * o, pv + Math.sin(a) * o * 0.6, rc * (0.45 + 0.35 * crand()), w, 0.65 + 0.25 * crand());
+    }
+  }
+  // Leaves grow as separate clusters, not as a tube around each limb: most sit on top of the
+  // branch, they get smaller and sparser towards the trunk (the shaded inner crown is mostly
+  // bare wood), and small sprays sit at the twig tips. The union of many uneven discs gives a
+  // ragged, scalloped outline instead of smooth edges and rounded ends. Own seed, so the
+  // layout is identical at every detail level.
+  limbs.forEach((L, li) => {
+    const n = li === 2 ? 75 : 150;
+    for (let c = 0; c < n; c++) {
+      const t = 0.06 + 0.94 * Math.pow(crand(), 0.75);
+      const [x, y] = bez(L.P, t), [x2, y2] = bez(L.P, Math.min(1, t + 0.01));
+      let nx = y - y2, ny = x2 - x; const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+      if (ny > 0) { nx = -nx; ny = -ny; } // normal pointing up
+      const outer = clamp((t - 0.08) / 0.3, 0, 1);
+      const size = (0.06 + 0.07 * crand()) * (0.4 + 0.6 * outer) * (0.8 + 0.35 * Math.sin(t * Math.PI)) * (li === 2 ? 0.9 : 1);
+      const up = (crand() * 1.3 - 0.2) * size, along = (crand() - 0.5) * 0.04;
+      if (crand() > 0.3 + 0.7 * outer) continue; // gaps near the trunk
+      cluster(x + nx * up + along, y + ny * up, size * 1.2, 0.8 + 0.45 * crand());
+    }
+  });
+  for (const [x, y] of tips) if (crand() < 0.8) cluster(x + (crand() - 0.5) * 0.02, y - 0.01, 0.045 + 0.03 * crand(), 0.8);
+  // the crown above the trunk: a loose heap of clusters rather than one big disc
+  for (let c = 0; c < 60; c++) {
+    const a = crand() * Math.PI * 2, rr = Math.sqrt(crand());
+    const cx = trunkX(0.05) - 0.06 + Math.cos(a) * rr * 0.26, cy = 0.0 + Math.sin(a) * rr * 0.13;
+    cluster(cx, cy, 0.09 + 0.07 * crand(), 0.85 + 0.45 * crand());
+  }
+
+  // fine raggedness: value noise in screen units, the same at every detail level
+  const hn = (x, y) => { const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return h - Math.floor(h); };
+  const vnoise = (x, y) => { const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+    return lerp(lerp(hn(ix, iy), hn(ix + 1, iy), ux), lerp(hn(ix, iy + 1), hn(ix + 1, iy + 1), ux), uy); };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4 + 2; if (cell[i] <= 0) continue;
+    const u = (x + .5) / H, v = (y + .5) / H;
+    const n = 0.6 * vnoise(u * 22, v * 26) + 0.4 * vnoise(u * 55 + 7, v * 60 + 3);
+    cell[i] *= 0.72 + 0.52 * n;
+  }
 
   // swing placement on the low limb
   const low = limbs[0];
@@ -128,8 +174,9 @@ export function bakeScene() {
       for (let k = 0; k < 30; k++) { const m = (a + b) / 2; if (bez(L.P, m)[0] > px) a = m; else b = m; }
       const t = (a + b) / 2; if (t < 0.08) continue;
       if (rand() > prob) continue;
-      const by = bez(L.P, t)[1] + limbR(L, t) * 0.5 + rand() * 0.05;
-      let len = 0.05 + 0.33 * Math.pow(rand(), 0.7);
+      // start inside the branch (centre to just above its underside) so no vine floats free when bare
+      const by = bez(L.P, t)[1] + limbR(L, t) * (0.1 + 0.5 * rand());
+      let len = 0.06 + 0.35 * Math.pow(rand(), 0.7);
       len = Math.min(len, 0.74 - by);
       if (px > ropeL && px < ropeR) len = Math.min(len, 0.05);
       if (len < 0.025) continue;

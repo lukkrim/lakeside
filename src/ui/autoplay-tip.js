@@ -3,10 +3,11 @@
 // Websites can't ask for autoplay permission: there is no browser API or prompt for it.
 // It's the visitor's own browser setting (Safari, Firefox, Edge) or something the browser learns
 // over time (Chrome). So when autoplay was blocked on load, we show the right steps for the
-// browser in use, once, right after the first click starts the music. A link in the panel reopens it.
+// browser in use, once, right after the first click starts the music. A link in Settings reopens it.
 import { store } from '../core/storage.js';
 import { Sound } from '../audio/index.js';
 import { $ } from './dom.js';
+import { closeSettings } from './settings-sheet.js';
 
 function detectBrowser() {
   const ua = navigator.userAgent;
@@ -45,7 +46,7 @@ function hideTip() {
 // Call right after the first Sound.start() on page load.
 export function initAutoplayTip() {
   $('ap-ok').addEventListener('click', hideTip);
-  $('ap-help').addEventListener('click', showAutoplayTip);
+  $('ap-help').addEventListener('click', () => { closeSettings(); showAutoplayTip(); });
   // Give the browser a moment to decide; if sound still isn't running, autoplay was blocked.
   setTimeout(() => { blockedOnLoad = (Sound.state.music || Sound.state.amb) && !Sound.running; }, 600);
   Sound.onChange(running => {
