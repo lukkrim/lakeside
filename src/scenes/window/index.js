@@ -1,6 +1,7 @@
 // The rainy window: a cosy desk in front of a big window over a city.
 //   room.js     layout (fits any screen) and the lamp, the cat and drops you tap onto the glass
 //   sounds.js   rain on the glass, drips, the city's hum, the lamp's click
+//   music.js    its theme music: rainy day, late night, café (felt piano, brushes)
 //   shaders/    the scene pass (frag.js joins the shared sky and particles with main.glsl.js)
 import { gl, program } from '../../render/gl.js';
 import { begin, shared } from '../../render/pass.js';
@@ -8,14 +9,16 @@ import { P } from '../../state/params.js';
 import FS from './shaders/frag.js';
 import { room, layoutRoom, stepRoom, tapRoom, toggleLamp } from './room.js';
 import './sounds.js';
+import { THEMES } from './music.js';
 
 let prog = null;
 
 export default {
   id: 'window', name: 'rainy window', blurb: 'a cosy desk by a city window',
   thumb: new URL('./thumb.jpg', import.meta.url).href,
-  look: { season: 'auto', weather: 'rain', time: 'auto', vibe: 'wistful', lights: true },
+  look: { season: 'auto', weather: 'rain', time: 'auto', vibe: 'rainy', lights: true },
   stats: ['flakes'],
+  themes: THEMES,                    // its theme music (music.js)
   init() { prog = program(FS); },
   resize() { layoutRoom(); },
   step(dt, t) { stepRoom(dt, t); },

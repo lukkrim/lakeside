@@ -133,7 +133,13 @@ export function refreshPickers(state) {
     pick.setAttribute('aria-valuetext', label);
     const tip = pick.dataset.why || list[i][2];
     if (tip) pick.title = tip; else pick.removeAttribute('title');
-    pick.querySelectorAll('.pk-pips i').forEach((p, j) => p.classList.toggle('on', j === i));
+    // some lists change with the scene (each scene has its own themes): keep the pips in step
+    const pips = pick.querySelector('.pk-pips');
+    if (pips.children.length !== list.length) {
+      pips.innerHTML = list.map((o, j) => `<i data-i="${j}"></i>`).join('');
+      pick.setAttribute('aria-valuemax', String(list.length - 1));
+    }
+    [...pips.children].forEach((p, j) => { p.classList.toggle('on', j === i); p.title = list[j][1]; });
   });
   document.querySelectorAll('.switch[data-toggle]').forEach(sw => {
     const on = !!state[sw.dataset.toggle];

@@ -2,6 +2,7 @@
 //   bake.js     builds the tree, limbs, vines, swing anchors and fairy lights (on resize)
 //   swing.js    swing physics and bird flocks
 //   sounds.js   rain on the water, lapping, crickets, birds, the swing's creak
+//   music.js    its theme music: cozy, wistful, dreamy (electric piano, lazy swing)
 //   shaders/    the scene pass (frag.js joins the pieces)
 import { gl, program, tex } from '../../render/gl.js';
 import { begin, shared } from '../../render/pass.js';
@@ -10,6 +11,7 @@ import FS from './shaders/frag.js';
 import { bakeScene } from './bake.js';
 import { swingS, birds, stepSwing, stepBirds, pushSwing } from './swing.js';
 import './sounds.js';
+import { THEMES } from './music.js';
 
 let prog = null;
 const T = {};                         // the baked tree / vines / lights as float textures
@@ -29,6 +31,7 @@ export default {
   // this scene's own starting settings (each scene remembers its own; see state/settings.js)
   look: { season: 'auto', weather: 'auto', time: 'auto', vibe: 'cozy', lights: true },
   stats: ['spark', 'flakes', 'swing'],
+  themes: THEMES,                    // its theme music (music.js)
   init() { prog = program(FS); },
   resize() { upload(bakeScene()); },
   step(dt, t) { stepSwing(dt, t); stepBirds(dt); },

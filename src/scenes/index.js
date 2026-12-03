@@ -4,6 +4,7 @@
 //   id, name, blurb, thumb     for the gallery (built-in scenes)
 //   look                       its starting season / weather / time / vibe / fairy lights
 //   stats                      which numbers the corner HUD shows
+//   themes                     its theme music (music.js), shown by the vibe picker
 //   init()                     compile its shaders (once)
 //   resize()                   after the grid changes
 //   step(dt, t)                per frame while it's showing
@@ -15,6 +16,7 @@
 // were looking at (or the lake, if that photo is gone).
 import { store } from '../core/storage.js';
 import { ui, loadLook, saveLook } from '../state/settings.js';
+import { OPTIONS } from '../config/presets.js';
 import { scene, changed } from './state.js';
 import { getPhoto } from './photo/store.js';
 import lake from './lake/index.js';
@@ -37,7 +39,10 @@ export const current = () => BUILTIN.find(s => s.id === ui.scene) || photo;
 // Each built-in scene keeps its own settings; photos share one set.
 const lookKey = id => (isBuiltin(id) ? id : 'photo');
 const lookOf = id => BUILTIN.find(s => s.id === id)?.look || photo.look;
-export const useLook = id => loadLook(lookKey(id), lookOf(id));
+const sceneOf = id => BUILTIN.find(s => s.id === id) || photo;
+// The vibe picker lists the scene's own themes: [id, name, tooltip]
+const themeOptions = s => s.themes.map(t => [t.id, t.name, `${t.prog.map(c => c.n).join(' · ')} — ${t.desc}, ${t.bpm} bpm`]);
+export const useLook = id => { OPTIONS.vibe = themeOptions(sceneOf(id)); loadLook(lookKey(id), lookOf(id)); };
 export const keepLook = () => saveLook(lookKey(ui.scene));
 
 async function decodeBlob(blob) {

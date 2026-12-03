@@ -45,6 +45,7 @@ export function createContext() {
   const comp = A.ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3;
   chain(A.master, comp, A.ac.destination);
   A.ambBus = gain(ambOn() ? 1 : 0); A.ambBus.connect(A.master);
-  A.musicBus = gain(0); chain(A.musicBus, biq('lowpass', 2300, 0.4), A.master);
+  // the music's tone control (each theme sets how bright it is)
+  A.musicBus = gain(0); A.N.tone = biq('lowpass', 2300, 0.4); chain(A.musicBus, A.N.tone, A.master);
   A.N.white = buf('white', 3); A.N.brown = buf('brown', 4);
 }

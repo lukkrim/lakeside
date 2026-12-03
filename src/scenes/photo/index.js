@@ -9,6 +9,7 @@ import { G } from '../../state/grid.js';
 import FS from './shaders/frag.js';
 import { scene } from '../state.js';
 import { view } from './framing.js';
+import { THEMES } from '../lake/music.js';
 
 let prog = null, tex = null, texVer = -1;
 
@@ -33,6 +34,7 @@ export default {
   // photos share one set of settings (only the vibe applies to them)
   look: { season: 'auto', weather: 'auto', time: 'auto', vibe: 'cozy', lights: true },
   stats: [],
+  themes: THEMES,   // photos play the lakeside's themes
   init() { prog = program(FS); },
   draw() {
     const t = photoTex(); if (!t) return false;   // still loading: nothing to draw yet

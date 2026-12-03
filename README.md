@@ -50,7 +50,8 @@ shaders, layout, moving parts, sounds and gallery thumbnail). Everything they sh
 outside: the sky, falling particles and dot / ASCII display (`render/`), the real sun, season
 and weather (`world/`), and the panel (`ui/`).
 
-Each built-in scene remembers its own season, weather, time of day, vibe and fairy lights
+Each built-in scene has its own theme music (the vibe picker lists that scene's themes) and
+remembers its own season, weather, time of day, vibe and fairy lights
 (`look:<scene>` in localStorage; photos share one). Style, detail, clock and sound are the same
 everywhere.
 
@@ -78,6 +79,7 @@ src/
       bake.js           builds the tree, limbs, vines, swing anchors, fairy lights
       swing.js          swing physics and bird flocks
       sounds.js         rain on the water, lapping, crickets, birds, the swing's creak
+      music.js          its theme music: cozy, wistful, dreamy (electric piano, lazy swing)
       thumb.jpg         gallery thumbnail
       shaders/
         frag.js         joins the pieces below (and the shared ones) into one shader
@@ -92,6 +94,7 @@ src/
       index.js          draws it; taps go to the lamp, the cat or the glass
       room.js           layout (fits any screen); the lamp, the cat, drops you tap onto the glass
       sounds.js         rain on the glass, drips, the city's hum, the lamp's click
+      music.js          its theme music: rainy day, late night, café (felt piano, brushes, music box)
       thumb.jpg         gallery thumbnail
       shaders/
         frag.js         joins the shared pieces with main.glsl.js
@@ -134,13 +137,16 @@ src/
   audio/
     index.js            the Sound API the app calls
     context.js          shared WebAudio graph + helpers
-    music.js            lofi chords, bass, drums, lead; the three vibes (VIBES) live here
+    music.js            the music engine: instruments (electric / felt piano, basses, kits, music box)
+                        and grooves; plays each theme as a song (intro, A, bridge, break, A, outro;
+                        1.5–2 minutes, then round again with new variations)
     ambience.js         wind, heavy-rain rumble and thunder; plays the showing scene's own sounds.js
 ```
 
 ### Adding a scene
 
 Make `src/scenes/<name>/` with an `index.js` exporting the same shape as `lake/index.js`
-(id, name, thumb, look, stats, init, resize, step, draw, tap, space), its shaders, an optional
-`sounds.js` (register it with `registerSounds`), and a `thumb.jpg`; then add it to `BUILTIN` in
+(id, name, thumb, look, stats, themes, init, resize, step, draw, tap, space), its shaders, a
+`music.js` with its themes (register them with `registerThemes`), an optional `sounds.js`
+(register it with `registerSounds`), and a `thumb.jpg`; then add it to `BUILTIN` in
 `src/scenes/index.js`.

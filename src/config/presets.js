@@ -50,12 +50,8 @@ export const OPTIONS = {
   frame: [['fill', 'fill', 'Fill the screen, cropping the edges that don’t fit'], ['fit', 'fit', 'Show the whole photo']],
   clock: [['12h', '12-hour'], ['24h', '24-hour']],
   detail: [['chunky', 'chunky'], ['normal', 'normal'], ['fine', 'fine'], ['ultra', 'ultra']], // low → high, so → means more detail
-  // music chord loops (defined in audio/music.js); the third item is the hover tooltip
-  vibe: [
-    ['cozy', 'cozy', 'Dm9 · G13 · Cmaj9 · Am9 — warm jazz café, 72 bpm'],
-    ['wistful', 'wistful', 'Am9 · Fmaj9 · Dm9 · E7b9 — bittersweet and slow, 64 bpm'],
-    ['dreamy', 'dreamy', 'Ebmaj9 · Cm9 · Abmaj9 · Bb13 — floaty and hopeful, 78 bpm'],
-  ],
+  // the showing scene's theme music (each scene's music.js); filled in by scenes/index.js
+  vibe: [],
 };
 
 // Size of one character cell in CSS pixels for each detail level.
