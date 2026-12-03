@@ -1,10 +1,10 @@
-// The gallery: the lakeside first, then the visitor's own photos, then "+" to add one.
+// The gallery: the built-in scenes first, then the visitor's own photos, then "+" to add one.
 // Opens from the scene row in the panel or the G key. Photos can also be dropped anywhere on
 // the page or pasted. Thumbnails are drawn as dots / ASCII to match the current style.
 import { ui } from '../state/settings.js';
-import { listPhotos, importPhoto, deletePhoto, MAX_PHOTOS, GalleryFull, Unreadable } from '../photo/store.js';
-import { showScene, LAKE, scene, isPhoto } from '../photo/scene.js';
-import { drawThumb } from '../photo/thumbs.js';
+import { listPhotos, importPhoto, deletePhoto, MAX_PHOTOS, GalleryFull, Unreadable } from '../scenes/photo/store.js';
+import { showScene, LAKE, scene, isPhoto, BUILTIN, isBuiltin, builtinName } from '../scenes/index.js';
+import { drawThumb } from '../scenes/photo/thumbs.js';
 import { toast } from './hud.js';
 import { $ } from './dom.js';
 
@@ -13,12 +13,15 @@ export const galleryOpen = () => !$('gallery').hidden;
 
 // Decoded thumbnail sources, kept for the visit.
 const thumbs = new Map();
-// (the lake's thumbnail is fetched the first time the gallery opens, not on every visit)
-let lakeImg = null;
-const lakeThumb = () => lakeImg || (lakeImg = new Promise(res => {
-  const img = new Image(); img.onload = () => res(img); img.onerror = () => res(null);
-  img.src = new URL('../../assets/lake.jpg', import.meta.url).href;
-}));
+// (built-in scenes' thumbnails are fetched the first time the gallery opens, not on every visit)
+const builtinImgs = new Map();
+const builtinThumb = b => {
+  if (!builtinImgs.has(b.id)) builtinImgs.set(b.id, new Promise(res => {
+    const img = new Image(); img.onload = () => res(img); img.onerror = () => res(null);
+    img.src = b.thumb; // each scene's folder has its thumb.jpg
+  }));
+  return builtinImgs.get(b.id);
+};
 async function thumbOf(rec) {
   if (!thumbs.has(rec.id)) thumbs.set(rec.id, createImageBitmap(rec.thumb).catch(() => null));
   return thumbs.get(rec.id);
@@ -34,12 +37,12 @@ function tile(id, name, src, frame) {
   b.setAttribute('aria-pressed', String(id === ui.scene));
   b.innerHTML = '<canvas aria-hidden="true"></canvas><span class="g-name"></span>';
   b.querySelector('.g-name').textContent = name;
-  b.setAttribute('aria-label', id === LAKE ? 'lakeside (the original scene)' : `photo: ${name}`);
+  b.setAttribute('aria-label', isBuiltin(id) ? `${name} (${BUILTIN.find(x => x.id === id).blurb})` : `photo: ${name}`);
   b.addEventListener('click', () => pick(id));
   t.append(b);
   // drawn once the tile is in the page, so it knows its size
   requestAnimationFrame(async () => { const s = await src; if (s) drawThumb(b.firstChild, s, frame, ui.mode); });
-  if (id !== LAKE) {
+  if (!isBuiltin(id)) {
     const d = document.createElement('button');
     d.type = 'button'; d.className = 'g-del'; d.textContent = '×';
     d.setAttribute('aria-label', `delete ${name}`); d.title = 'Delete this photo';
@@ -53,7 +56,7 @@ function tile(id, name, src, frame) {
 async function render(focusId) {
   const photos = await listPhotos(), grid = $('g-grid');
   grid.replaceChildren(
-    tile(LAKE, 'lakeside', lakeThumb(), null),
+    ...BUILTIN.map(b => tile(b.id, b.name, builtinThumb(b), null)),
     ...photos.map(r => tile(r.id, pretty(r), thumbOf(r), r.frame)),
   );
   if (photos.length < MAX_PHOTOS) {
@@ -174,4 +177,4 @@ export function bindGallery() {
 }
 
 // The name the panel shows for the current scene.
-export const sceneName = () => (scene.rec ? pretty(scene.rec) : isPhoto() ? 'loading…' : 'lakeside');
+export const sceneName = () => (scene.rec ? pretty(scene.rec) : isPhoto() ? 'loading…' : builtinName(ui.scene));

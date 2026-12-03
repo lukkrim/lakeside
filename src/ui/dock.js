@@ -11,14 +11,16 @@ import { $ } from './dom.js';
 import { updateSunPanel, bindSunPanel, updatePlace } from './sun-panel.js';
 import { bindSettings } from './settings-sheet.js';
 import { buildPickers, refreshPickers, setPickerOff, setSwitchOff } from './pickers.js';
-import { isPhoto, scene, onScene, setFit } from '../photo/scene.js';
+import { isPhoto, scene, onScene, sceneKind, keepLook } from '../scenes/index.js';
+import { setFit } from '../scenes/photo/framing.js';
+import { LOOK } from '../state/settings.js';
 import { bindGallery, sceneName } from './gallery.js';
 import { toast } from './hud.js';
 
-// Photos are shown as they are: the lake's season, weather, time of day, fairy lights and
-// nature sounds don't apply to them. Music keeps playing.
-export const PHOTO_OFF = 'photos are shown as they are. season, weather and time of day only change the lakeside';
-const LAKE_ONLY = ['season', 'weather', 'time'];
+// Photos are shown as they are: season, weather, time of day, fairy lights and the scenes'
+// nature sounds only belong to the built-in scenes. Music keeps playing.
+export const PHOTO_OFF = 'photos are shown as they are. season, weather and time of day only change the built-in scenes';
+const LAKE_ONLY = ['season', 'weather', 'time']; // (built-in scenes only)
 
 // What a picker shows: on auto, also what auto resolved to ("auto · early winter").
 function pickLabel(key, val, label) {
@@ -61,7 +63,10 @@ let checkWeatherNow = () => {};
 
 // A new scene is showing. The first time someone opens a photo, say why season is greyed out.
 function sceneChanged(what) {
-  if (what === 'scene' && !isPhoto()) checkWeatherNow(); // back on the lake: catch up on the weather
+  if (what === 'scene') {
+    Sound.setVibe(ui.vibe); // each scene has its own vibe (and season, weather, time, lights)
+    if (!isPhoto()) checkWeatherNow(); // back on a built-in scene: catch up on the weather
+  }
   if (isPhoto() && !store.get('photoNote', false)) { store.set('photoNote', true); setTimeout(() => toast(PHOTO_OFF, 5200), 500); }
   refresh();
 }
@@ -73,7 +78,9 @@ export function choose(key, val) {
   if (ui[key] === val) return;
   // framing belongs to the photo, not to the visitor's general settings
   if (key === 'frame') { ui.frame = val; setFit(val === 'fit'); refresh(); return; }
-  ui[key] = val; store.set(key, val);
+  ui[key] = val;
+  // the look (season, weather, time, vibe) is saved for the showing scene; the rest everywhere
+  if (LOOK.includes(key)) keepLook(); else store.set(key, val);
   // rebuilding the grid takes a moment, so wait until the arrows stop being pressed
   if (key === 'detail') { clearTimeout(resizeT); resizeT = setTimeout(resize, 140); }
   if (key === 'time' && val !== 'auto') ui.preview = null; // leaving auto ends any preview
@@ -88,10 +95,10 @@ function pickVibe(val) {
 }
 export function toggle(name) {
   if (isPhoto() && (name === 'lights' || name === 'amb')) {
-    toast(name === 'lights' ? 'fairy lights hang on the lakeside tree, so they’re off for photos' : 'ambience is the lake’s nature sounds, so it’s off for photos. music still plays', 3600);
+    toast(name === 'lights' ? 'fairy lights belong to the built-in scenes, so they’re off for photos' : 'ambience is the scenes’ own sounds, so it’s off for photos. music still plays', 3600);
     return;
   }
-  if (name === 'lights') { ui.lights = !ui.lights; store.set('lights', ui.lights); }
+  if (name === 'lights') { ui.lights = !ui.lights; keepLook(); }
   if (name === 'fps') { ui.fps = !ui.fps; store.set('fps', ui.fps); }
   if (name === 'music') { Sound.start(); Sound.setMusic(!Sound.state.music); store.set('music', Sound.state.music); }
   if (name === 'amb') { Sound.start(); Sound.setAmb(!Sound.state.amb); store.set('amb', Sound.state.amb); }
@@ -105,6 +112,7 @@ export function refresh() {
   // fairy lights and ambience read "off" on a photo, without changing the visitor's choice
   const tg = { music: Sound.state.music, amb: Sound.state.amb && !photo, lights: ui.lights && !photo, fps: ui.fps };
   Sound.holdAmb(photo);
+  Sound.setRoom(sceneKind());
   $('c-fps').hidden = !ui.fps;
   const m = $('mute-btn'), muted = Sound.state.muted;
   m.setAttribute('aria-pressed', String(muted));
@@ -118,11 +126,11 @@ export function refresh() {
   document.documentElement.style.setProperty('--accent', photo && scene.rec ? scene.rec.accent : ACCENT[s]);
   $('scene-name').textContent = sceneName();
   $('frame-row').hidden = $('frame-hint').hidden = !photo;
-  for (const k of LAKE_ONLY) setPickerOff(k, photo, 'Photos are shown as they are; this only changes the lakeside');
-  setSwitchOff('lights', photo, 'Off for photos: the lights hang on the lakeside tree');
-  setSwitchOff('amb', photo, 'Off for photos: these are the lake’s nature sounds');
+  for (const k of LAKE_ONLY) setPickerOff(k, photo, 'Photos are shown as they are; this only changes the built-in scenes');
+  setSwitchOff('lights', photo, 'Off for photos: the lights belong to the built-in scenes');
+  setSwitchOff('amb', photo, 'Off for photos: these are the built-in scenes’ sounds');
   refreshPickers(tg);
   updateSunPanel();
-  if (photo) $('sun-group').hidden = true;
+  if (photo) { $('sun-card').classList.remove('show'); $('sun-card').inert = true; }
   lastSeasonShown = s;
 }

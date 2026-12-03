@@ -11,7 +11,7 @@ export const A = {
 };
 
 // User-facing switches (persisted by the dock).
-export const st = { music: true, amb: true, vol: 0.6, muted: false, started: false, ambHeld: false }; // ambHeld: a photo is showing
+export const st = { music: true, amb: true, vol: 0.6, muted: false, started: false, ambHeld: false, room: 'lake' }; // ambHeld: a photo is showing; room: which scene's sounds
 export const ambOn = () => st.amb && !st.ambHeld;
 export const masterLevel = () => (st.muted ? 0 : st.vol);
 

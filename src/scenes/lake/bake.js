@@ -1,8 +1,8 @@
 // Builds the static scene once per grid size: trunk, limbs, roots, twigs, where leaves can
 // grow, the swing anchors, fairy-light bulbs and the hanging vines. Returns plain float
 // arrays that the renderer uploads as textures; geometry the shader needs goes into G.
-import { clamp, lerp, rng, bez } from '../core/utils.js';
-import { G } from '../state/grid.js';
+import { clamp, lerp, rng, bez } from '../../core/utils.js';
+import { G } from '../../state/grid.js';
 
 export function bakeScene() {
   const { W, H, R } = G, N = W * H;

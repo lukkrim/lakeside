@@ -127,6 +127,7 @@ function targets() {
   T.snow = clamp(w.snow + (ui.weather !== 'auto' && !w.rain ? 0.18 * winter : 0), 0, 1);
   T.snowCover = w.snow * (0.45 + 0.5 * winter);
   T.mtnSnow = clamp(s.mtnSnow + w.snow * 0.4, 0, 1);
+  T.winter = winter; // the rainy window frosts over in winter
   T.fireflies = s.ff * tp.night * (1 - w.rain) * (1 - w.snow);
   T.lights = ui.lights ? tp.lightsAuto : 0;
   T.leaves = s.leaves * (0.4 + w.wind * 1.2) + s.foliage * w.wind * w.wind * 0.3;

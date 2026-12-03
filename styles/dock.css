@@ -33,7 +33,16 @@ kbd{font-family:inherit;font-size:9.5px;padding:1px 4px;border:1px solid var(--l
 /* fades out when idle, unless hovered or focused */
 body.idle #dock:not(:hover):not(:focus-within){opacity:0;transform:translateY(8px);pointer-events:none}
 
-/* sun row (auto time only): today's sunrise/sunset, location choice, preview slider */
+/* today's sun (auto time only): sunrise/sunset and the preview slider, in a card that floats
+   just above the panel so the panel itself never changes size */
+.sun-card{position:absolute;left:0;right:0;bottom:calc(100% + 8px);padding:10px 14px 11px;
+  background:var(--panel);backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25);
+  border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 50px -24px rgba(0,0,0,.7);
+  opacity:0;transform:translateY(6px);visibility:hidden;pointer-events:none;
+  transition:opacity .3s ease,transform .3s ease,visibility .3s}
+.sun-card.show{opacity:1;transform:none;visibility:visible;pointer-events:auto}
+#dock.collapsed .sun-card{opacity:0;transform:translateY(6px);visibility:hidden;pointer-events:none}
+body.idle #dock:not(:hover):not(:focus-within) .sun-card{pointer-events:none}
 .group[hidden]{display:none}
 .sun-box{display:grid;gap:6px;font-size:10.5px;color:var(--dim)}
 .sun-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}

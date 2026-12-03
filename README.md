@@ -4,6 +4,13 @@ A lofi ASCII room: a rope swing under an old tree over a lake, with forest and m
 behind. Seasons, weather and time of day are selectable; music and ambience are generated
 live in the browser.
 
+There's a second hand-built scene, the **rainy window**: a cosy desk in front of a big window
+over a city, with a cat watching the rain, a mug, a plant and a lamp. It follows the same
+season, weather and time of day (frost on the glass in winter, a street tree that blossoms,
+fills out, turns and goes bare, office windows lighting up at dusk). Tap the lamp to switch it,
+the cat to make it look round, or the glass to send a drop running down. Pick scenes from the
+gallery (the scene row, or G).
+
 You can also turn your own photos into the scene: open the gallery (the scene row, or G), add a
 photo or drop one on the page, and it's drawn as dots / ASCII. Photos are shown as they are:
 season, weather, time of day, fairy lights and ambience only apply to the lakeside (music keeps
@@ -38,9 +45,17 @@ sh tools/install-hooks.sh
 
 ## Where things live
 
+Each scene has its own folder under `src/scenes/` with everything that belongs only to it (its
+shaders, layout, moving parts, sounds and gallery thumbnail). Everything they share lives
+outside: the sky, falling particles and dot / ASCII display (`render/`), the real sun, season
+and weather (`world/`), and the panel (`ui/`).
+
+Each built-in scene remembers its own season, weather, time of day, vibe and fairy lights
+(`look:<scene>` in localStorage; photos share one). Style, detail, clock and sound are the same
+everywhere.
+
 ```
 index.html              page markup (canvas, HUD, control panel, settings, gallery)
-assets/lake.jpg         the lakeside's gallery thumbnail (a summer-day capture of the scene)
 styles/
   base.css              theme colours, page reset, canvas
   hud.css               stats line, clock, hint, toast
@@ -48,56 +63,84 @@ styles/
   gallery.css           scene row, gallery sheet, drop overlay
   responsive.css        phone layout, reduced motion
 src/
-  main.js               boots everything, runs the frame loop, keeps it smooth
+  main.js               boots everything and runs the frame loop
   config/presets.js     season / weather / time looks, detail sizes  <- tweak colours here
   core/                 small helpers (math, seeded random, safe localStorage)
   state/
-    settings.js         what the user picked in the panel
-    params.js           blends those picks into the live values the scene uses
+    settings.js         what the user picked; each scene's own look (season, weather, time, vibe, lights)
+    params.js           blends those picks into the live values the scenes use
     grid.js             shared grid size + baked geometry
-  world/
-    bake.js             builds the tree, limbs, vines, swing anchors, fairy lights
-    dynamics.js         swing physics, birds, lightning
+  scenes/
+    index.js            the scene list, what each scene provides, switching with a fade, resuming
+    state.js            what's showing (photo, fade) for the switcher, renderer and photo scene
+    lake/               the lakeside
+      index.js          draws it; taps push the swing
+      bake.js           builds the tree, limbs, vines, swing anchors, fairy lights
+      swing.js          swing physics and bird flocks
+      sounds.js         rain on the water, lapping, crickets, birds, the swing's creak
+      thumb.jpg         gallery thumbnail
+      shaders/
+        frag.js         joins the pieces below (and the shared ones) into one shader
+        far.glsl.js     mountains and the far forest bank
+        water.glsl.js   lake, reflections, glints, ripples
+        tree.glsl.js    trunk, canopy, hanging vines
+        swing.glsl.js   ropes, plank, knots
+        shore.glsl.js   grassy bank by the roots
+        shadows.glsl.js shadows that follow the sun (canopy, trunk, swing seat)
+        main.glsl.js    puts the layers together
+    window/             the rainy window
+      index.js          draws it; taps go to the lamp, the cat or the glass
+      room.js           layout (fits any screen); the lamp, the cat, drops you tap onto the glass
+      sounds.js         rain on the glass, drips, the city's hum, the lamp's click
+      thumb.jpg         gallery thumbnail
+      shaders/
+        frag.js         joins the shared pieces with main.glsl.js
+        main.glsl.js    skyline, street tree, glass, room, desk, lamp, cat
+    photo/              your own photos
+      index.js          draws the photo as it is
+      store.js          photos in IndexedDB: import (shrink, thumbnail, accent colour)
+      framing.js        fill / fit, pan and zoom, saved per photo
+      gestures.js       drag / scroll / pinch / double-click on the scene to frame a photo
+      thumbs.js         dot / ASCII gallery thumbnails
+      shaders/frag.js   the photo pass (with "fit" margins)
+  world/                shared by the scenes
     sun.js              real sun + moon position and phase, sunrise/sunset
     place.js            where to calculate for: time zone guess or (optional) your location
     season.js           auto season from the date and hemisphere, blending near the changes
     weather.js          auto weather: live conditions from Open-Meteo, cached for 30 minutes
-  photo/
-    store.js            the visitor's photos in IndexedDB: import (shrink, thumbnail, accent colour)
-    scene.js            lake or photo: switching with a fade, resuming, per-photo framing
-    thumbs.js           draws gallery thumbnails as dots / ASCII
+    lightning.js        bolts, flashes and thunder in a storm
   render/
     gl.js               WebGL2 setup helpers
     atlas.js            ASCII character ramp texture
-    renderer.js         render targets and the scene -> bloom -> display passes
+    renderer.js         render targets; the scene -> bloom -> display passes
+    pass.js             what every scene's draw() uses: start the pass, shared uniforms
+    smoothness.js       lowers detail if the machine can't keep up (and backs off if that doesn't help)
     shaders/
       common.glsl.js    uniforms + noise helpers
-      scenery.glsl.js   sky, clouds, moon, mountains, far forest
-      water.glsl.js     lake, reflections, glints, ripples
-      tree.glsl.js      trunk, canopy, hanging vines
-      swing.glsl.js     ropes, plank, knots
-      shore.glsl.js     grassy bank by the roots
-      shadows.glsl.js   shadows that follow the sun (canopy, trunk, swing seat)
-      effects.glsl.js   light rays + falling particles
-      scene-main.glsl.js  puts the layers together
-      scene.frag.js     joins the pieces above into one shader
+      sky.glsl.js       sky, sun, moon, stars, clouds
+      effects.glsl.js   light rays + falling particles (rain, snow, leaves, petals)
       bloom.frag.js     glow blur
-      photo.frag.js     a visitor's photo, shown as it is (with "fit" margins)
       display.frag.js   draws each cell as a dot or ASCII glyph
   ui/
-    dock.js             control panel (season, weather, time, vibe) and all option buttons
+    dock.js             control panel (scene, season, weather, time, vibe) and all option buttons
     settings-sheet.js   settings sheet with tabs (display, sound, place, help): open/close, Q/E tabs, focus, Esc
-    pickers.js          game-menu controls in settings: ‹ value › pickers, switches, ↑↓/←→ keys
+    pickers.js          game-menu controls: ‹ value › pickers, switches, ↑↓/←→ keys
+    gallery.js          the gallery sheet: pick a scene; add (button, drop, paste) and delete photos
     hud.js              stats line, clock, toasts
     time-format.js      shows times in the chosen 12- or 24-hour style
     input.js            mouse, touch, keyboard, resize
     autoplay-tip.js     one-time 'how to allow autoplay' tip for the visitor's browser
-    sun-panel.js        sun row in auto time (sunrise/sunset, preview slider) and Settings > place
-    gallery.js          the gallery sheet: pick, add (button, drop, paste) and delete photos
-    framing.js          drag / scroll / pinch to frame a photo
+    sun-panel.js        the sun card above the panel in auto time (sunrise/sunset, preview slider), Settings > place
   audio/
     index.js            the Sound API the app calls
     context.js          shared WebAudio graph + helpers
     music.js            lofi chords, bass, drums, lead; the three vibes (VIBES) live here
-    ambience.js         rain, wind, water, crickets, birds, thunder, creak
+    ambience.js         wind, heavy-rain rumble and thunder; plays the showing scene's own sounds.js
 ```
+
+### Adding a scene
+
+Make `src/scenes/<name>/` with an `index.js` exporting the same shape as `lake/index.js`
+(id, name, thumb, look, stats, init, resize, step, draw, tap, space), its shaders, an optional
+`sounds.js` (register it with `registerSounds`), and a `thumb.jpg`; then add it to `BUILTIN` in
+`src/scenes/index.js`.

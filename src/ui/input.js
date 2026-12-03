@@ -1,17 +1,17 @@
 // Pointer, keyboard and window events: idle auto-hide, first-tap audio start,
-// pushing the swing, shortcuts and debounced resize.
+// taps on the scene (each scene decides what a tap does), shortcuts and debounced resize.
 import { OPTIONS } from '../config/presets.js';
 import { ui } from '../state/settings.js';
 import { canvas } from '../render/gl.js';
 import { resize } from '../render/renderer.js';
-import { pushSwing } from '../world/dynamics.js';
 import { Sound } from '../audio/index.js';
 import { choose, toggle, refresh } from './dock.js';
 import { $ } from './dom.js';
 import { toggleSettings, closeSettings, settingsOpen } from './settings-sheet.js';
 import { toggleGallery, closeGallery, galleryOpen } from './gallery.js';
-import { bindFraming } from './framing.js';
-import { isPhoto } from '../photo/scene.js';
+import { bindFraming } from '../scenes/photo/gestures.js';
+import { isPhoto, current } from '../scenes/index.js';
+import { clockT } from '../state/params.js';
 import { toast } from './hud.js';
 import { PHOTO_OFF } from './dock.js';
 
@@ -67,7 +67,7 @@ function onKey(e) {
   else if (k === 'g') { closeSettings(); toggleGallery(); }
   else if (k === 'h') { closeSettings(); closeGallery(); document.body.classList.toggle('zen'); }
   else if (k === 'f') toggleFullscreen();
-  else if (k === ' ') { e.preventDefault(); if (!isPhoto()) pushSwing(0); }
+  else if (k === ' ') { e.preventDefault(); current().space?.(); } // push the swing, switch the lamp...
   else if (k === 's' || k === 'w' || k === 't') {
     if (isPhoto()) toast(PHOTO_OFF, 3600);
     else cycle({ s: 'season', w: 'weather', t: 'time' }[k]);
@@ -84,7 +84,11 @@ export function bindInput() {
   Sound.onChange(syncAudioPrompt);
   window.addEventListener('keydown', onKey);
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) navigator.keyboard?.unlock?.(); });
-  canvas.addEventListener('pointerdown', e => { if (!isPhoto()) pushSwing(e.clientX / window.innerWidth); });
+  // tap the scene: the scene decides (push the swing, the lamp, the cat, the glass...);
+  // photos are framed by dragging instead (scenes/photo/gestures.js)
+  canvas.addEventListener('pointerdown', e => {
+    current().tap?.(e.clientX / window.innerHeight, e.clientY / window.innerHeight, clockT);
+  });
   bindFraming();
   let resizeT = null;
   window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(resize, 160); });

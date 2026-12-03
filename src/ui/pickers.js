@@ -87,7 +87,7 @@ export function buildPickers(choose, toggle, labeler, blocked) {
   });
 
   // ↑/↓ move between rows (in the panel and in Settings), wrapping around
-  for (const box of [$('dock-body'), $('settings')]) box.addEventListener('keydown', e => {
+  for (const box of [$('dock'), $('settings')]) box.addEventListener('keydown', e => {
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
     // the selected settings tab counts as the top row; hidden tabs' controls are inert
     const rows = [...box.querySelectorAll('[role=tab][aria-selected=true], .opt .pick, .opt .switch, .opt input, #scrub, #geo-btn, #ap-help, #gallery-btn')]

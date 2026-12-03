@@ -1,4 +1,4 @@
-// The "sun" row shown under time when it's on auto: today's sunrise and sunset, where they're
+// The sun card that floats above the panel while time is on auto: today's sunrise and sunset, where they're
 // calculated for, and a slider to preview any time of day. Also the "place" section in
 // Settings, which picks that place (time zone city, or the visitor's location) for the sun,
 // the auto season and the live weather.
@@ -31,7 +31,8 @@ function paintStrip() {
 
 export function updateSunPanel() {
   const show = ui.time === 'auto';
-  $('sun-group').hidden = !show;
+  const card = $('sun-card');
+  card.classList.toggle('show', show); card.inert = !show;
   if (!show) return;
   const place = getPlace(), { rise, set } = todaysTimes();
   const where = place.label;

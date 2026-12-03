@@ -1,7 +1,9 @@
 // Framing a photo on the scene itself: drag to move it, scroll or pinch to zoom, double-click
 // (or double-tap) to reset. Only while a photo is showing; on the lake a click pushes the swing.
-import { canvas } from '../render/gl.js';
-import { isPhoto, pan, zoomAt, resetFrame, scene } from '../photo/scene.js';
+import { canvas } from '../../render/gl.js';
+import { isPhoto } from '../index.js';
+import { scene } from '../state.js';
+import { pan, zoomAt, resetFrame } from './framing.js';
 
 const pts = new Map(); // active pointers: id -> {x, y}
 let pinch = 0;          // distance between two fingers at the last move

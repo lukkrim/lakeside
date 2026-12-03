@@ -5,7 +5,7 @@
 // ask to start; if the browser says "not yet", it stays paused and resumes on the first gesture.
 import { A, st, set, createContext, masterLevel, ambOn } from './context.js';
 import { setupMusic, syncMusic, currentChord, setVibe } from './music.js';
-import { setupAmbience, updateAmbience, thunder, creak } from './ambience.js';
+import { setupAmbience, updateAmbience, thunder } from './ambience.js';
 
 const listeners = [];
 const notify = () => listeners.forEach(cb => cb(Sound.running));
@@ -34,7 +34,8 @@ export const Sound = {
   setVol(v) { st.vol = v; if (A.ac) set(A.master.gain, masterLevel(), 0.08); },
   // Mute everything without touching the music/ambience switches, so unmuting restores them.
   setMuted(m) { st.muted = m; if (A.ac) set(A.master.gain, masterLevel(), 0.08); },
+  // which scene's sounds to play: 'lake' or 'window'
+  setRoom(r) { st.room = r; },
   update: updateAmbience,
   thunder,
-  creak,
 };
