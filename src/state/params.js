@@ -9,12 +9,51 @@ import { clamp, smoothstep } from '../core/utils.js';
 import { ui } from './settings.js';
 import { sunPosition, moonPosition } from '../world/sun.js';
 import { getPlace } from '../world/place.js';
+import { autoSeason } from '../world/season.js';
+import { live } from '../world/weather.js';
 
 // Seconds since the page loaded; drives every animation.
 export let clockT = 0;
 export function advanceClock(dt) { clockT += dt; }
 
-export function activeSeason() { return ui.season === 'cycle' ? SEASONS[(Math.floor(clockT / 30) + 1) % 4] : ui.season; }
+// Season: a fixed choice, the demo cycle (30s each), or auto from the real date and place.
+let autoS = null, autoSAt = 0;
+export function seasonInfo() {
+  if (ui.season === 'auto') {
+    const now = performance.now();
+    if (!autoS || now - autoSAt > 5000) { autoS = autoSeason(new Date(), getPlace().lat); autoSAt = now; }
+    return autoS;
+  }
+  const s = ui.season === 'cycle' ? SEASONS[(Math.floor(clockT / 30) + 1) % 4] : ui.season;
+  return { a: s, b: s, t: 0, name: s, label: s };
+}
+export const activeSeason = () => seasonInfo().name;
+export const seasonLabel = () => (ui.season === 'auto' ? seasonInfo().label : activeSeason());
+
+// Weather: a fixed choice, or auto from the live weather (see world/weather.js).
+export const activeWeather = () => (ui.weather === 'auto' ? live.kind : ui.weather);
+export function weatherLabel() {
+  if (ui.weather !== 'auto') return ui.weather;
+  if (live.state === 'loading' || live.state === 'idle') return 'checking…';
+  if (live.state === 'offline') return 'offline';
+  return live.label;
+}
+
+// Blend two presets: numbers and colour arrays mix by t.
+function mixLook(a, b, t) {
+  if (t <= 0 || a === b) return a;
+  const o = {};
+  for (const k in a) o[k] = Array.isArray(a[k]) ? a[k].map((v, i) => v + (b[k][i] - v) * t) : a[k] + (b[k] - a[k]) * t;
+  return o;
+}
+function weatherLook() {
+  if (ui.weather !== 'auto') return WP[ui.weather];
+  // light rain/snow blend up from cloudy, partly cloudy from clear; real wind speed sets the breeze
+  const base = live.kind === 'cloudy' ? WP.clear : WP.cloudy;
+  const w = Object.assign({}, mixLook(base, WP[live.kind], live.strength));
+  if (live.wind != null) w.wind = live.kind === 'storm' ? Math.max(live.wind, 0.7) : live.wind;
+  return w;
+}
 
 // The moment the scene shows: now, or the time picked on the preview slider (minutes after midnight).
 export function sceneDate() {
@@ -80,11 +119,13 @@ function skyToScreen(az, el, south) {
 }
 
 function targets() {
-  const sn = activeSeason(), s = SP[sn], w = WP[ui.weather];
+  const si = seasonInfo(), sn = si.name, s = mixLook(SP[si.a], SP[si.b], si.t), w = weatherLook();
+  const winter = (si.a === 'winter' ? 1 - si.t : 0) + (si.b === 'winter' ? si.t : 0); // how wintry, 0..1
   const { tp, sun, moon, south } = timeLook();
   const T = Object.assign({}, s, w, tp);
-  T.snow = clamp(w.snow + (sn === 'winter' && !w.rain ? 0.18 : 0), 0, 1);
-  T.snowCover = w.snow * (sn === 'winter' ? 0.95 : 0.45);
+  // a few winter flurries even when it isn't snowing, unless the weather is live (then it's real)
+  T.snow = clamp(w.snow + (ui.weather !== 'auto' && !w.rain ? 0.18 * winter : 0), 0, 1);
+  T.snowCover = w.snow * (0.45 + 0.5 * winter);
   T.mtnSnow = clamp(s.mtnSnow + w.snow * 0.4, 0, 1);
   T.fireflies = s.ff * tp.night * (1 - w.rain) * (1 - w.snow);
   T.lights = ui.lights ? tp.lightsAuto : 0;

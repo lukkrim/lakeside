@@ -2,7 +2,8 @@
 //
 // Default: a representative city for the browser's time zone (no permission needed).
 // Optional: the visitor's real location, only after they press "use my location". It is rounded
-// to one decimal (about 10 km), kept in this browser's storage, and never sent anywhere.
+// to one decimal (about 10 km) and kept in this browser's storage. The only place it is sent is
+// Open-Meteo, for the live weather, and only while weather is on auto.
 import { store } from '../core/storage.js';
 
 // IANA time zone -> [latitude, longitude] of a representative place.

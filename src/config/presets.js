@@ -42,10 +42,12 @@ export const FIXED_SKY = {
 };
 export const ACCENT = { spring: '#f2aac6', summer: '#c4dc78', autumn: '#f2a457', winter: '#a9c8e8' };
 export const OPTIONS = {
-  season: [['spring', 'spring'], ['summer', 'summer'], ['autumn', 'autumn'], ['winter', 'winter'], ['cycle', '↻ cycle']],
-  weather: [['clear', 'clear'], ['cloudy', 'cloudy'], ['rain', 'rain'], ['storm', 'storm'], ['fog', 'fog'], ['snow', 'snow']],
-  time: [['dawn', 'dawn'], ['day', 'day'], ['dusk', 'dusk'], ['night', 'night'], ['auto', 'auto']],
+  // "auto" = the real season / live weather / real sun for the visitor's place and time
+  season: [['auto', 'auto'], ['spring', 'spring'], ['summer', 'summer'], ['autumn', 'autumn'], ['winter', 'winter'], ['cycle', '↻ cycle']],
+  weather: [['auto', 'auto'], ['clear', 'clear'], ['cloudy', 'cloudy'], ['rain', 'rain'], ['storm', 'storm'], ['fog', 'fog'], ['snow', 'snow']],
+  time: [['auto', 'auto'], ['dawn', 'dawn'], ['day', 'day'], ['dusk', 'dusk'], ['night', 'night']],
   mode: [['dots', 'dots'], ['ascii', 'ascii']],
+  clock: [['12h', '12-hour'], ['24h', '24-hour']],
   detail: [['chunky', 'chunky'], ['normal', 'normal'], ['fine', 'fine'], ['ultra', 'ultra']], // low → high, so → means more detail
   // music chord loops (defined in audio/music.js); the third item is the hover tooltip
   vibe: [

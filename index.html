@@ -10,8 +10,8 @@
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles/base.css?v=7f9d21f210">
 <link rel="stylesheet" href="styles/hud.css?v=1b83ad53a5">
-<link rel="stylesheet" href="styles/dock.css?v=4135d1de92">
-<link rel="stylesheet" href="styles/responsive.css?v=6c0a0af710">
+<link rel="stylesheet" href="styles/dock.css?v=646672ff56">
+<link rel="stylesheet" href="styles/responsive.css?v=e8632b0797">
 <!-- stamp:start -->
 <script type="importmap">
 {
@@ -20,7 +20,7 @@
   "./src/audio/context.js": "./src/audio/context.js?v=7be024f4cb",
   "./src/audio/index.js": "./src/audio/index.js?v=b6653edb75",
   "./src/audio/music.js": "./src/audio/music.js?v=711a0c3f7d",
-  "./src/config/presets.js": "./src/config/presets.js?v=dea68bfe4a",
+  "./src/config/presets.js": "./src/config/presets.js?v=d97705c81d",
   "./src/core/storage.js": "./src/core/storage.js?v=e0fa3b311e",
   "./src/core/utils.js": "./src/core/utils.js?v=3016988906",
   "./src/main.js": "./src/main.js?v=91aef89fec",
@@ -41,20 +41,23 @@
   "./src/render/shaders/tree.glsl.js": "./src/render/shaders/tree.glsl.js?v=e61a2af7ce",
   "./src/render/shaders/water.glsl.js": "./src/render/shaders/water.glsl.js?v=871a205e27",
   "./src/state/grid.js": "./src/state/grid.js?v=b1d2da7d12",
-  "./src/state/params.js": "./src/state/params.js?v=69957fdec6",
-  "./src/state/settings.js": "./src/state/settings.js?v=adc3ee43e5",
+  "./src/state/params.js": "./src/state/params.js?v=65a6b9881b",
+  "./src/state/settings.js": "./src/state/settings.js?v=2814c4f7e2",
   "./src/ui/autoplay-tip.js": "./src/ui/autoplay-tip.js?v=cfbd2a8d15",
-  "./src/ui/dock.js": "./src/ui/dock.js?v=31359a9384",
+  "./src/ui/dock.js": "./src/ui/dock.js?v=177e69d7e3",
   "./src/ui/dom.js": "./src/ui/dom.js?v=7eee12bfba",
-  "./src/ui/hud.js": "./src/ui/hud.js?v=d08282648a",
+  "./src/ui/hud.js": "./src/ui/hud.js?v=a4ad75d123",
   "./src/ui/input.js": "./src/ui/input.js?v=f7a7e1d639",
-  "./src/ui/pickers.js": "./src/ui/pickers.js?v=7babe0fb05",
-  "./src/ui/settings-sheet.js": "./src/ui/settings-sheet.js?v=0d1988bd8b",
-  "./src/ui/sun-panel.js": "./src/ui/sun-panel.js?v=4f02a38c57",
+  "./src/ui/pickers.js": "./src/ui/pickers.js?v=9980a3b7ff",
+  "./src/ui/settings-sheet.js": "./src/ui/settings-sheet.js?v=e1bcc1a465",
+  "./src/ui/sun-panel.js": "./src/ui/sun-panel.js?v=6e7d1b4f5c",
+  "./src/ui/time-format.js": "./src/ui/time-format.js?v=9f51d61253",
   "./src/world/bake.js": "./src/world/bake.js?v=e752b7328d",
   "./src/world/dynamics.js": "./src/world/dynamics.js?v=6215729a3e",
-  "./src/world/place.js": "./src/world/place.js?v=870abfc51e",
-  "./src/world/sun.js": "./src/world/sun.js?v=716ef50e7b"
+  "./src/world/place.js": "./src/world/place.js?v=21f75b61b1",
+  "./src/world/season.js": "./src/world/season.js?v=9ae30e9570",
+  "./src/world/sun.js": "./src/world/sun.js?v=716ef50e7b",
+  "./src/world/weather.js": "./src/world/weather.js?v=f89d1444d3"
  }
 }
 </script>
@@ -66,7 +69,7 @@
 <div id="hint" class="hud gone">♪ click anywhere to start the music</div>
 
 <div id="clock" class="hud">
-  <i class="rec"></i><span id="c-t">t 0.00s</span><span id="c-fps" class="dim">60 fps</span>
+  <i class="rec"></i><span id="c-time"></span><span id="c-fps" class="dim" hidden>60 fps</span>
 </div>
 
 <div id="hud" class="hud">
@@ -96,20 +99,22 @@
     </button>
   </div>
   <div id="dock-body">
-    <div class="group"><div class="lbl">season</div><div class="seg" data-key="season"></div></div>
-    <div class="group"><div class="lbl">weather</div><div class="seg" data-key="weather"></div></div>
-    <div class="group"><div class="lbl">time</div><div class="seg" data-key="time"></div></div>
-    <div class="group" id="sun-group" hidden><div class="lbl">sun</div>
-      <div class="sun-box">
-        <div class="sun-line"><span id="sun-info">sunrise — · sunset —</span><button id="geo-btn" type="button" class="link">use my location</button></div>
-        <div class="sun-line">
-          <input id="scrub" type="range" min="0" max="1439" step="1" aria-label="Preview the time of day">
-          <span id="scrub-label">live</span>
-          <button id="scrub-now" type="button" class="link" hidden>back to now</button>
+    <div class="opts">
+      <div class="opt"><span class="opt-name" id="d-season">season</span><div class="pick" data-key="season" aria-labelledby="d-season"></div></div>
+      <div class="opt"><span class="opt-name" id="d-weather">weather</span><div class="pick" data-key="weather" aria-labelledby="d-weather"></div></div>
+      <div class="opt"><span class="opt-name" id="d-time">time</span><div class="pick" data-key="time" aria-labelledby="d-time"></div></div>
+      <div class="opt-sub" id="sun-group" hidden>
+        <div class="sun-box">
+          <div class="sun-line"><span id="sun-info">sunrise — · sunset —</span></div>
+          <div class="sun-line">
+            <input id="scrub" type="range" min="0" max="1439" step="1" aria-label="Preview the time of day">
+            <span id="scrub-label">live</span>
+            <button id="scrub-now" type="button" class="link" hidden>back to now</button>
+          </div>
         </div>
       </div>
+      <div class="opt"><span class="opt-name" id="d-vibe">vibe</span><div class="pick" data-key="vibe" aria-labelledby="d-vibe"></div></div>
     </div>
-    <div class="group"><div class="lbl">vibe</div><div class="seg" data-key="vibe"></div></div>
   </div>
 </aside>
 
@@ -123,32 +128,53 @@
       </button>
     </header>
 
-    <h3>display</h3>
-    <div class="opts">
-      <div class="opt"><span class="opt-name" id="o-mode">style</span><div class="pick" data-key="mode" aria-labelledby="o-mode"></div></div>
-      <div class="opt"><span class="opt-name" id="o-detail">detail</span><div class="pick" data-key="detail" aria-labelledby="o-detail"></div></div>
-      <div class="opt"><span class="opt-name" id="o-lights">fairy lights</span>
-        <button type="button" class="switch" data-toggle="lights" aria-labelledby="o-lights" title="String of lights on the branch; they glow at dawn, dusk and night"></button></div>
-    </div>
+    <nav class="tabs" role="tablist" aria-label="Settings sections">
+      <kbd class="tab-key" aria-hidden="true" title="previous tab">Q</kbd>
+      <button type="button" class="tab" role="tab" id="tab-display" data-tab="display" aria-controls="pane-display">display</button>
+      <button type="button" class="tab" role="tab" id="tab-sound" data-tab="sound" aria-controls="pane-sound">sound</button>
+      <button type="button" class="tab" role="tab" id="tab-place" data-tab="place" aria-controls="pane-place">place</button>
+      <button type="button" class="tab" role="tab" id="tab-help" data-tab="help" aria-controls="pane-help">help</button>
+      <kbd class="tab-key" aria-hidden="true" title="next tab">E</kbd>
+    </nav>
 
-    <h3>sound</h3>
-    <div class="opts">
-      <div class="opt"><span class="opt-name" id="o-music">music</span><button type="button" class="switch" data-toggle="music" aria-labelledby="o-music"></button></div>
-      <div class="opt"><span class="opt-name" id="o-amb">ambience</span><button type="button" class="switch" data-toggle="amb" aria-labelledby="o-amb" title="Water, wind, birds and weather"></button></div>
-      <div class="opt"><span class="opt-name" id="o-vol">volume</span>
-        <div class="vol-box"><input id="vol" type="range" min="0" max="1" step="0.01" aria-labelledby="o-vol"><span id="vol-val" aria-hidden="true"></span></div></div>
-    </div>
+    <div class="panes">
+      <div class="pane opts" role="tabpanel" id="pane-display" aria-labelledby="tab-display">
+        <div class="opt"><span class="opt-name" id="o-mode">style</span><div class="pick" data-key="mode" aria-labelledby="o-mode"></div></div>
+        <div class="opt"><span class="opt-name" id="o-detail">detail</span><div class="pick" data-key="detail" aria-labelledby="o-detail"></div></div>
+        <div class="opt"><span class="opt-name" id="o-lights">fairy lights</span>
+          <button type="button" class="switch" data-toggle="lights" aria-labelledby="o-lights" title="String of lights on the branch; they glow at dawn, dusk and night"></button></div>
+        <div class="opt"><span class="opt-name" id="o-clock">clock</span><div class="pick" data-key="clock" aria-labelledby="o-clock"></div></div>
+        <div class="opt"><span class="opt-name" id="o-fps">fps counter</span>
+          <button type="button" class="switch" data-toggle="fps" aria-labelledby="o-fps" title="Show frames per second next to the clock"></button></div>
+      </div>
 
-    <h3>help</h3>
-    <ul class="keys">
-      <li><span>push the swing</span><span class="kb-only">click the scene · <kbd>space</kbd></span><span class="touch-only">tap the scene</span></li>
-      <li><span>season · weather · time</span><span><kbd>S</kbd> <kbd>W</kbd> <kbd>T</kbd></span></li>
-      <li><span>vibe · dots/ascii</span><span><kbd>V</kbd> <kbd>D</kbd></span></li>
-      <li><span>mute · settings</span><span><kbd>M</kbd> <kbd>,</kbd></span></li>
-      <li><span>hide everything · fullscreen</span><span><kbd>H</kbd> <kbd>F</kbd></span></li>
-      <li><span>in this menu</span><span><kbd>↑</kbd><kbd>↓</kbd> pick · <kbd>←</kbd><kbd>→</kbd> change</span></li>
-    </ul>
-    <button id="ap-help" type="button" class="link">how to make the music start by itself</button>
+      <div class="pane opts" role="tabpanel" id="pane-sound" aria-labelledby="tab-sound">
+        <div class="opt"><span class="opt-name" id="o-music">music</span><button type="button" class="switch" data-toggle="music" aria-labelledby="o-music"></button></div>
+        <div class="opt"><span class="opt-name" id="o-amb">ambience</span><button type="button" class="switch" data-toggle="amb" aria-labelledby="o-amb" title="Water, wind, birds and weather"></button></div>
+        <div class="opt"><span class="opt-name" id="o-vol">volume</span>
+          <div class="vol-box"><input id="vol" type="range" min="0" max="1" step="0.01" aria-labelledby="o-vol"><span id="vol-val" aria-hidden="true"></span></div></div>
+      </div>
+
+      <div class="pane" role="tabpanel" id="pane-place" aria-labelledby="tab-place">
+        <div class="place-box">
+          <div class="place-line"><span id="place-name">your time zone</span><button id="geo-btn" type="button" class="link">use my location</button></div>
+          <p class="place-note">Sets the sunrise and sunset, the season and the live weather when those are on auto. Live weather comes from <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>, which only receives this rough location.</p>
+        </div>
+      </div>
+
+      <div class="pane" role="tabpanel" id="pane-help" aria-labelledby="tab-help">
+        <ul class="keys">
+          <li><span>push the swing</span><span class="kb-only">click the scene · <kbd>space</kbd></span><span class="touch-only">tap the scene</span></li>
+          <li><span>season · weather · time</span><span><kbd>S</kbd> <kbd>W</kbd> <kbd>T</kbd></span></li>
+          <li><span>vibe · dots/ascii</span><span><kbd>V</kbd> <kbd>D</kbd></span></li>
+          <li><span>mute · settings</span><span><kbd>M</kbd> <kbd>,</kbd></span></li>
+          <li><span>hide everything · fullscreen</span><span><kbd>H</kbd> <kbd>F</kbd></span></li>
+          <li><span>menus: pick · change</span><span><kbd>↑</kbd><kbd>↓</kbd> · <kbd>←</kbd><kbd>→</kbd></span></li>
+          <li><span>settings tabs</span><span><kbd>Q</kbd> <kbd>E</kbd></span></li>
+        </ul>
+        <button id="ap-help" type="button" class="link">how to make the music start by itself</button>
+      </div>
+    </div>
   </section>
 </div>
 

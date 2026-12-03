@@ -1,13 +1,14 @@
 // The "sun" row shown under time when it's on auto: today's sunrise and sunset, where they're
-// calculated for (time zone or the visitor's location), and a slider to preview any time of day.
+// calculated for, and a slider to preview any time of day. Also the "place" section in
+// Settings, which picks that place (time zone city, or the visitor's location) for the sun,
+// the auto season and the live weather.
 import { ui } from '../state/settings.js';
 import { sceneDate } from '../state/params.js';
 import { getPlace, canLocate, useMyLocation, forgetLocation } from '../world/place.js';
 import { sunTimes, sunPosition } from '../world/sun.js';
 import { toast } from './hud.js';
 import { $ } from './dom.js';
-
-const fmt = d => d ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '—';
+import { fmtTime as fmt } from './time-format.js';
 const minutesOf = d => d.getHours() * 60 + d.getMinutes();
 
 let timesKey = '', times = null, locating = false;
@@ -39,25 +40,33 @@ export function updateSunPanel() {
     const up = sunPosition(sceneDate(), place.lat, place.lon).el > 0;
     $('sun-info').textContent = `${up ? 'sun up all day' : 'sun down all day'} · ${where}`;
   }
-  const geo = $('geo-btn');
-  geo.hidden = !canLocate();
-  if (!locating) geo.textContent = place.source === 'geo' ? 'use time zone instead' : 'use my location';
-  geo.title = place.source === 'geo'
-    ? 'Go back to estimating from your time zone (forgets the saved location)'
-    : 'More exact sunrise and sunset. Your browser asks first; the location stays on this device.';
   const live = ui.preview == null;
   if (live) $('scrub').value = minutesOf(new Date());
   $('scrub-label').textContent = live ? 'live' : fmt(sceneDate());
   $('scrub-now').hidden = live;
 }
 
-export function bindSunPanel() {
+// Settings > place
+export function updatePlace() {
+  const place = getPlace(), geo = $('geo-btn');
+  $('place-name').textContent = place.label;
+  geo.hidden = !canLocate();
+  if (!locating) geo.textContent = place.source === 'geo' ? 'use time zone instead' : 'use my location';
+  geo.title = place.source === 'geo'
+    ? 'Go back to estimating from your time zone (forgets the saved location)'
+    : 'More exact sun times, season and weather. Your browser asks first; it is rounded to about 10 km.';
+}
+
+export function bindSunPanel(onPlaceChange) {
   $('geo-btn').addEventListener('click', async () => {
-    if (getPlace().source === 'geo') { forgetLocation(); toast('using your time zone for sunrise and sunset'); updateSunPanel(); return; }
-    locating = true; $('geo-btn').textContent = 'locating…';
-    try { await useMyLocation(); toast('using your location for sunrise and sunset'); }
-    catch (e) { toast('location not shared, still using your time zone'); }
-    locating = false; updateSunPanel();
+    if (getPlace().source === 'geo') { forgetLocation(); toast('using your time zone'); }
+    else {
+      locating = true; $('geo-btn').textContent = 'locating…';
+      try { await useMyLocation(); toast('using your location'); }
+      catch (e) { toast('location not shared, still using your time zone'); }
+      locating = false;
+    }
+    updatePlace(); onPlaceChange();
   });
   $('scrub').addEventListener('input', () => { ui.preview = +$('scrub').value; updateSunPanel(); });
   $('scrub-now').addEventListener('click', () => { ui.preview = null; updateSunPanel(); });

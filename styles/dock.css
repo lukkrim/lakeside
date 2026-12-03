@@ -39,6 +39,7 @@ body.idle #dock:not(:hover):not(:focus-within){opacity:0;transform:translateY(8p
 .sun-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .sun-line .link{all:unset;cursor:pointer;color:var(--fg);text-decoration:underline;text-underline-offset:2px;font-size:10.5px}
 .sun-line .link:hover{color:var(--accent)}
+.sun-line .link[hidden],.place-line .link[hidden]{display:none}
 .sun-line .link:focus-visible{outline:1px solid var(--accent);outline-offset:2px}
 #scrub{-webkit-appearance:none;appearance:none;flex:1;min-width:120px;height:2px;border-radius:2px;outline:none;
   background:linear-gradient(90deg,#1b2340 0%,#e7a46a 27%,#9cc4e6 40%,#9cc4e6 64%,#e7a46a 72%,#1b2340 85%)}
@@ -105,8 +106,6 @@ body.idle #dock:not(:hover):not(:focus-within){opacity:0;transform:translateY(8p
 .pk-arrow{all:unset;box-sizing:border-box;display:grid;place-items:center;height:100%;cursor:pointer;color:var(--dim);border-radius:999px;transition:color .2s,opacity .2s}
 .pk-arrow:hover{color:var(--accent)}
 .pk-arrow svg{width:10px;height:10px}
-.pk-arrow.end{opacity:.22;cursor:default}
-.pk-arrow.end:hover{color:var(--dim)}
 .pk-val{display:grid;justify-items:center;gap:4px;overflow:hidden}
 .pk-text{font-size:11px;line-height:1;color:var(--fg);white-space:nowrap}
 .pk-text.from-r{animation:pk-from-r .22s ease}
@@ -139,3 +138,40 @@ body.idle #dock:not(:hover):not(:focus-within){opacity:0;transform:translateY(8p
   background:linear-gradient(90deg,var(--accent) var(--v,60%),rgba(255,255,255,.16) var(--v,60%))}
 .sheet #vol:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(255,255,255,.18)}
 #vol-val{width:22px;text-align:right;font-size:10.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+
+/* the panel uses the same rows: a narrow name column and a wide picker */
+#dock .opts{gap:0}
+#dock .opt{grid-template-columns:58px 1fr;gap:10px;min-height:36px}
+#dock .opt-name{font-size:9.5px;text-transform:uppercase;letter-spacing:.16em;color:var(--faint)}
+#dock .opt:hover .opt-name,#dock .opt:focus-within .opt-name{color:var(--fg)}
+#dock .pick{height:30px}
+.opt-sub{padding:2px 0 8px 72px}
+.opt-sub[hidden]{display:none}
+
+/* settings > place */
+.place-box{display:grid;gap:6px;font-size:10.5px;color:var(--dim)}
+.place-line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#place-name{color:var(--fg)}
+.place-line .link{margin-top:0}
+.place-note{margin:0;font-size:10px;line-height:1.55;color:var(--faint)}
+.place-note a{color:var(--dim);text-underline-offset:2px}
+.place-note a:hover{color:var(--fg)}
+
+/* settings tabs, game-menu style: Q ‹ display · sound · place · help › E */
+.tabs{display:flex;align-items:center;gap:2px;margin:0 -16px 4px;padding:0 12px;border-bottom:1px solid var(--line)}
+.tab{all:unset;box-sizing:border-box;flex:1;text-align:center;cursor:pointer;position:relative;padding:10px 4px 11px;
+  font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--faint);transition:color .2s}
+.tab:hover{color:var(--fg)}
+.tab::after{content:'';position:absolute;left:28%;right:28%;bottom:-1px;height:2px;border-radius:2px;background:var(--accent);
+  box-shadow:0 0 8px var(--accent);opacity:0;transform:scaleX(.3);transition:opacity .2s,transform .25s}
+.tab[aria-selected="true"]{color:var(--accent)}
+.tab[aria-selected="true"]::after{opacity:1;transform:none}
+.tab:focus-visible{outline:none;color:var(--fg)}
+.tab:focus-visible::after{opacity:1;transform:none;left:12%;right:12%}
+.tab-key{flex:none;font-size:9px;opacity:.7}
+/* all panes share one grid cell, so the sheet keeps the tallest tab's height and doesn't jump */
+.panes{display:grid}
+.pane{grid-area:1/1;align-content:start;opacity:0;visibility:hidden;transition:opacity .18s ease}
+.pane.active{opacity:1;visibility:visible}
+.pane.opts{display:grid;gap:1px}
+@media (pointer:coarse){ .tab-key{display:none} }

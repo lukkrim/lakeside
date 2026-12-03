@@ -6,7 +6,8 @@
   #clock{right:16px;top:14px}
   body:not(.audio-on) #clock{top:38px}
   #hint{top:12px}
-  .group{grid-template-columns:54px 1fr}
+  #dock .opt{grid-template-columns:52px 1fr}
+  .opt-sub{padding-left:62px}
   #settings{place-items:end center}
   .sheet{width:100%;max-width:none;border-radius:18px 18px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom));transform:translateY(24px)}
 }

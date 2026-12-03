@@ -1,7 +1,8 @@
 // Game-menu style controls for the settings sheet.
 //
 //  - .pick[data-key]: "‹ value ›" with a row of pips under the value. Arrows (mouse) or
-//    ←/→ (keyboard) step through OPTIONS[key]; clicking a pip jumps straight to it.
+//    ←/→ (keyboard) step through OPTIONS[key], looping round at either end; clicking a pip
+//    jumps straight to it.
 //  - .switch[data-toggle]: an on/off switch; click, Space/Enter or ←/→ flips it.
 //  - ↑/↓ anywhere in the sheet moves between rows, like a game menu.
 import { OPTIONS } from '../config/presets.js';
@@ -11,7 +12,11 @@ import { $ } from './dom.js';
 const CHEV = d => `<svg viewBox="0 0 10 10" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const opts = key => OPTIONS[key].map(o => o[0]);
 
-export function buildPickers(choose, toggle) {
+let labelFor = (key, val, label) => label;
+
+// labeler(key, value, label) lets the panel show extra text, e.g. what "auto" resolved to.
+export function buildPickers(choose, toggle, labeler) {
+  if (labeler) labelFor = labeler;
   document.querySelectorAll('.pick[data-key]').forEach(pick => {
     const key = pick.dataset.key, list = OPTIONS[key];
     pick.setAttribute('role', 'slider');
@@ -25,7 +30,8 @@ export function buildPickers(choose, toggle) {
 
     const go = (i, dir) => {
       const vals = opts(key);
-      if (i < 0 || i >= vals.length || vals[i] === ui[key]) return;
+      i = (i + vals.length) % vals.length;              // loop round past either end
+      if (vals[i] === ui[key]) return;
       pick.dataset.dir = dir ?? (i > vals.indexOf(ui[key]) ? 1 : -1);
       choose(key, vals[i]);
     };
@@ -76,14 +82,16 @@ export function buildPickers(choose, toggle) {
     vol.dispatchEvent(new Event('input', { bubbles: true }));
   });
 
-  // ↑/↓ move between rows, wrapping around
-  $('settings').addEventListener('keydown', e => {
+  // ↑/↓ move between rows (in the panel and in Settings), wrapping around
+  for (const box of [$('dock-body'), $('settings')]) box.addEventListener('keydown', e => {
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
-    const rows = [...$('settings').querySelectorAll('.opt .pick, .opt .switch, .opt input, #ap-help')].filter(x => x.offsetParent);
-    if (!rows.length) return;
+    // the selected settings tab counts as the top row; hidden tabs' controls are inert
+    const rows = [...box.querySelectorAll('[role=tab][aria-selected=true], .opt .pick, .opt .switch, .opt input, #scrub, #geo-btn, #ap-help')]
+      .filter(x => x.offsetParent && !x.closest('[inert]'));
+    if (!rows.length || !rows.includes(document.activeElement)) return;
     e.preventDefault();
     const i = rows.indexOf(document.activeElement), d = e.key === 'ArrowDown' ? 1 : -1;
-    const next = i < 0 ? rows[d > 0 ? 0 : rows.length - 1] : rows[(i + d + rows.length) % rows.length];
+    const next = rows[(i + d + rows.length) % rows.length];
     next.focus({ preventScroll: true });
     next.scrollIntoView({ block: 'nearest' });
   });
@@ -93,19 +101,17 @@ export function refreshPickers(state) {
   document.querySelectorAll('.pick[data-key]').forEach(pick => {
     const key = pick.dataset.key, list = OPTIONS[key], i = list.findIndex(o => o[0] === ui[key]);
     if (i < 0) return;
-    const text = pick.querySelector('.pk-text');
-    if (text.textContent !== list[i][1]) {
-      text.textContent = list[i][1];
+    const text = pick.querySelector('.pk-text'), label = labelFor(key, list[i][0], list[i][1]);
+    if (text.textContent !== label) {
+      text.textContent = label;
       // slide the new value in from the side it came from
       const dir = pick.dataset.dir; delete pick.dataset.dir;
       if (dir) { text.classList.remove('from-l', 'from-r'); void text.offsetWidth; text.classList.add(+dir > 0 ? 'from-r' : 'from-l'); }
     }
     pick.setAttribute('aria-valuenow', String(i));
-    pick.setAttribute('aria-valuetext', list[i][1]);
+    pick.setAttribute('aria-valuetext', label);
+    if (list[i][2]) pick.title = list[i][2]; else pick.removeAttribute('title');
     pick.querySelectorAll('.pk-pips i').forEach((p, j) => p.classList.toggle('on', j === i));
-    const [prev, next] = pick.querySelectorAll('.pk-arrow');
-    prev.classList.toggle('end', i === 0);
-    next.classList.toggle('end', i === list.length - 1);
   });
   document.querySelectorAll('.switch[data-toggle]').forEach(sw => {
     const on = !!state[sw.dataset.toggle];

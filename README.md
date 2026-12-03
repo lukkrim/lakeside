@@ -51,6 +51,8 @@ src/
     dynamics.js         swing physics, birds, lightning
     sun.js              real sun + moon position and phase, sunrise/sunset
     place.js            where to calculate for: time zone guess or (optional) your location
+    season.js           auto season from the date and hemisphere, blending near the changes
+    weather.js          auto weather: live conditions from Open-Meteo, cached for 30 minutes
   render/
     gl.js               WebGL2 setup helpers
     atlas.js            ASCII character ramp texture
@@ -70,12 +72,13 @@ src/
       display.frag.js   draws each cell as a dot or ASCII glyph
   ui/
     dock.js             control panel (season, weather, time, vibe) and all option buttons
-    settings-sheet.js   settings sheet (display, sound, help): open/close, focus, Esc
+    settings-sheet.js   settings sheet with tabs (display, sound, place, help): open/close, Q/E tabs, focus, Esc
     pickers.js          game-menu controls in settings: ‹ value › pickers, switches, ↑↓/←→ keys
     hud.js              stats line, clock, toasts
+    time-format.js      shows times in the chosen 12- or 24-hour style
     input.js            mouse, touch, keyboard, resize
     autoplay-tip.js     one-time 'how to allow autoplay' tip for the visitor's browser
-    sun-panel.js        sun row in auto time: sunrise/sunset, location button, preview slider
+    sun-panel.js        sun row in auto time (sunrise/sunset, preview slider) and Settings > place
   audio/
     index.js            the Sound API the app calls
     context.js          shared WebAudio graph + helpers
