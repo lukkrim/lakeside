@@ -4,6 +4,13 @@ A lofi ASCII room: a rope swing under an old tree over a lake, with forest and m
 behind. Seasons, weather and time of day are selectable; music and ambience are generated
 live in the browser.
 
+You can also turn your own photos into the scene: open the gallery (the scene row, or G), add a
+photo or drop one on the page, and it's drawn as dots / ASCII. Photos are shown as they are:
+season, weather, time of day, fairy lights and ambience only apply to the lakeside (music keeps
+playing). Photos stay in your browser (IndexedDB) and are never uploaded. Drag to move a photo,
+scroll or pinch to zoom, double-click to reset; "frame" switches between filling the screen and
+showing the whole photo.
+
 Live: https://lukkrim.github.io/lakeside/
 
 ## Run it
@@ -32,11 +39,13 @@ sh tools/install-hooks.sh
 ## Where things live
 
 ```
-index.html              page markup (canvas, HUD, control panel)
+index.html              page markup (canvas, HUD, control panel, settings, gallery)
+assets/lake.jpg         the lakeside's gallery thumbnail (a summer-day capture of the scene)
 styles/
   base.css              theme colours, page reset, canvas
   hud.css               stats line, clock, hint, toast
   dock.css              control panel and buttons
+  gallery.css           scene row, gallery sheet, drop overlay
   responsive.css        phone layout, reduced motion
 src/
   main.js               boots everything, runs the frame loop, keeps it smooth
@@ -53,6 +62,10 @@ src/
     place.js            where to calculate for: time zone guess or (optional) your location
     season.js           auto season from the date and hemisphere, blending near the changes
     weather.js          auto weather: live conditions from Open-Meteo, cached for 30 minutes
+  photo/
+    store.js            the visitor's photos in IndexedDB: import (shrink, thumbnail, accent colour)
+    scene.js            lake or photo: switching with a fade, resuming, per-photo framing
+    thumbs.js           draws gallery thumbnails as dots / ASCII
   render/
     gl.js               WebGL2 setup helpers
     atlas.js            ASCII character ramp texture
@@ -69,6 +82,7 @@ src/
       scene-main.glsl.js  puts the layers together
       scene.frag.js     joins the pieces above into one shader
       bloom.frag.js     glow blur
+      photo.frag.js     a visitor's photo, shown as it is (with "fit" margins)
       display.frag.js   draws each cell as a dot or ASCII glyph
   ui/
     dock.js             control panel (season, weather, time, vibe) and all option buttons
@@ -79,6 +93,8 @@ src/
     input.js            mouse, touch, keyboard, resize
     autoplay-tip.js     one-time 'how to allow autoplay' tip for the visitor's browser
     sun-panel.js        sun row in auto time (sunrise/sunset, preview slider) and Settings > place
+    gallery.js          the gallery sheet: pick, add (button, drop, paste) and delete photos
+    framing.js          drag / scroll / pinch to frame a photo
   audio/
     index.js            the Sound API the app calls
     context.js          shared WebAudio graph + helpers

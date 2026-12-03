@@ -3,7 +3,7 @@ export default `#version 300 es
 precision highp float;
 out vec4 o;
 uniform sampler2D uScene, uBloom, uAtlas;
-uniform vec2 uCanvas, uGrid; uniform float uCellPx, uGlyphs, uT; uniform int uMode;
+uniform vec2 uCanvas, uGrid; uniform float uCellPx, uGlyphs, uT, uFade; uniform int uMode;
 uniform float uCov[16]; // ink coverage of each glyph, sorted ascending (see atlas.js)
 float h21(vec2 p){ vec3 p3=fract(vec3(p.xyx)*.1031); p3+=dot(p3,p3.yzx+33.33); return fract((p3.x+p3.y)*p3.z); }
 void main(){
@@ -38,6 +38,7 @@ void main(){
   vec2 buv=vec2(g.x/uGrid.x, 1.-g.y/uGrid.y);
   c+=texture(uBloom, buv).rgb*.75;
   vec2 vu=fc/uCanvas-.5; c*=1.-.42*dot(vu*vec2(1.05,1.35), vu*vec2(1.05,1.35));
+  c*=uFade; // fades through dark when switching scenes
   c+=(h21(fc+fract(uT)*100.)-.5)*.02;
   o=vec4(c,1.);
 }`;

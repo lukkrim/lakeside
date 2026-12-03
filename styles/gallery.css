@@ -1,0 +1,75 @@
+/* Scene row in the panel, the gallery sheet, and the drop-a-photo overlay. */
+
+/* panel: "scene  [ lakeside  ▦ ]" opens the gallery */
+.scene-btn{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;height:30px;padding:0 12px 0 14px;
+  border:1px solid var(--line);border-radius:999px;cursor:pointer;font-size:11px;color:var(--fg);min-width:0;transition:border-color .2s,box-shadow .2s,color .2s}
+.scene-btn:hover{border-color:rgba(255,255,255,.16)}
+.scene-btn:hover svg{color:var(--accent)}
+.scene-btn:focus-visible{box-shadow:0 0 0 1px var(--accent);border-color:rgba(255,255,255,.16)}
+.scene-btn svg{width:12px;height:12px;flex:none;color:var(--dim);transition:color .2s}
+#scene-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.opt[hidden]{display:none}
+.opt-sub>span{font-size:10px;color:var(--faint)}
+
+/* a picker or switch that doesn't apply right now (the lake's settings on a photo) */
+.pick.off{opacity:.45}
+.pick.off .pk-pips{visibility:hidden}
+.pick.off .pk-arrow{cursor:default}
+.pick.off .pk-arrow:hover{color:var(--dim)}
+.switch.off{opacity:.45;cursor:default}
+.switch.off:hover .sw-track{border-color:var(--line)}
+
+.touch-only{display:none}
+@media (pointer:coarse){ .kb-only{display:none} .touch-only{display:inline} }
+
+/* gallery sheet (shares .sheet styles with settings) */
+#gallery{position:fixed;inset:0;z-index:10;display:grid;place-items:center}
+#gallery[hidden]{display:none}
+#gallery.show .sheet{opacity:1;transform:none}
+#gallery.show .sheet-backdrop{opacity:1}
+.gallery-sheet{width:520px}
+#g-count{margin-left:6px;color:var(--faint);font-weight:400}
+.g-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:2px}
+.g-tile{position:relative;min-width:0}
+.g-pick{all:unset;box-sizing:border-box;display:grid;gap:6px;width:100%;cursor:pointer;border-radius:10px;padding:5px;
+  border:1px solid var(--line);transition:border-color .2s,background .2s,box-shadow .2s}
+.g-pick canvas{display:block;width:100%;aspect-ratio:3/2;border-radius:6px;background:#050706}
+.g-name{font-size:10px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px 1px;transition:color .2s}
+.g-pick:hover{background:rgba(255,255,255,.035);border-color:rgba(255,255,255,.16)}
+.g-pick:hover .g-name{color:var(--fg)}
+.g-pick:focus-visible{outline:none;box-shadow:0 0 0 1px var(--fg)}
+.g-pick[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 16px -6px var(--accent)}
+.g-pick[aria-pressed="true"] .g-name{color:var(--accent)}
+/* the add tile */
+.g-add .g-pick{height:100%;align-content:center;justify-items:center;border-style:dashed;color:var(--dim)}
+.g-add .g-plus{display:grid;place-items:center;width:100%;font-size:22px;font-weight:300;color:var(--dim);transition:color .2s}
+.g-add .g-pick:hover .g-plus{color:var(--accent)}
+.g-add.busy .g-plus{animation:g-busy 1s ease-in-out infinite}
+@keyframes g-busy{50%{opacity:.3}}
+/* delete: a small × in the corner; asks once ("delete?") before it does anything */
+.g-del{all:unset;box-sizing:border-box;position:absolute;top:9px;right:9px;height:20px;min-width:20px;padding:0 6px;border-radius:999px;
+  display:grid;place-items:center;cursor:pointer;font-size:10px;line-height:1;color:var(--fg);background:rgba(5,7,6,.72);
+  opacity:0;transition:opacity .2s,background .2s,color .2s}
+.g-tile:hover .g-del,.g-del:focus-visible,.g-del.confirm{opacity:1}
+.g-del:hover{background:rgba(5,7,6,.92)}
+.g-del:focus-visible{box-shadow:0 0 0 1px var(--fg)}
+.g-del.confirm{background:#c2553f;color:#fff}
+@media (pointer:coarse){ .g-del{opacity:1} }
+.g-note{margin:2px 0 0;font-size:10px;line-height:1.55;color:var(--faint)}
+
+/* dragging a file over the page */
+#drop{position:fixed;inset:0;z-index:20;display:grid;place-items:center;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .18s ease,visibility .18s;
+  background:rgba(4,6,5,.45);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#drop.show{opacity:1;visibility:visible}
+.drop-box{padding:26px 34px;border:1px dashed var(--accent);border-radius:16px;background:var(--panel);font-size:12px;color:var(--fg);letter-spacing:.04em}
+
+@media (max-width:620px){
+  #gallery{place-items:end center}
+  .gallery-sheet{width:100%}
+  .g-grid{grid-template-columns:repeat(2,1fr)}
+}
+@media (prefers-reduced-motion:reduce){ .g-add.busy .g-plus{animation:none} }
+
+/* a photo is showing: the scene can be dragged and pinched to frame it */
+body.photo #scene{cursor:grab;touch-action:none}
+body.photo.dragging #scene{cursor:grabbing}

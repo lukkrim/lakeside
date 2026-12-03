@@ -13,10 +13,13 @@ const CHEV = d => `<svg viewBox="0 0 10 10" aria-hidden="true"><path d="${d}" fi
 const opts = key => OPTIONS[key].map(o => o[0]);
 
 let labelFor = (key, val, label) => label;
+let onBlocked = () => {};
 
 // labeler(key, value, label) lets the panel show extra text, e.g. what "auto" resolved to.
-export function buildPickers(choose, toggle, labeler) {
+// blocked(key) is called when someone tries to change a picker that's switched off.
+export function buildPickers(choose, toggle, labeler, blocked) {
   if (labeler) labelFor = labeler;
+  if (blocked) onBlocked = blocked;
   document.querySelectorAll('.pick[data-key]').forEach(pick => {
     const key = pick.dataset.key, list = OPTIONS[key];
     pick.setAttribute('role', 'slider');
@@ -29,6 +32,7 @@ export function buildPickers(choose, toggle, labeler) {
       `<button type="button" class="pk-arrow" data-step="1" tabindex="-1" aria-hidden="true">${CHEV('M3.5 1.5 7 5 3.5 8.5')}</button>`;
 
     const go = (i, dir) => {
+      if (pick.classList.contains('off')) { onBlocked(key); return; }
       const vals = opts(key);
       i = (i + vals.length) % vals.length;              // loop round past either end
       if (vals[i] === ui[key]) return;
@@ -86,7 +90,7 @@ export function buildPickers(choose, toggle, labeler) {
   for (const box of [$('dock-body'), $('settings')]) box.addEventListener('keydown', e => {
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
     // the selected settings tab counts as the top row; hidden tabs' controls are inert
-    const rows = [...box.querySelectorAll('[role=tab][aria-selected=true], .opt .pick, .opt .switch, .opt input, #scrub, #geo-btn, #ap-help')]
+    const rows = [...box.querySelectorAll('[role=tab][aria-selected=true], .opt .pick, .opt .switch, .opt input, #scrub, #geo-btn, #ap-help, #gallery-btn')]
       .filter(x => x.offsetParent && !x.closest('[inert]'));
     if (!rows.length || !rows.includes(document.activeElement)) return;
     e.preventDefault();
@@ -95,6 +99,23 @@ export function buildPickers(choose, toggle, labeler) {
     next.focus({ preventScroll: true });
     next.scrollIntoView({ block: 'nearest' });
   });
+}
+
+// Grey a picker out (it shows what it would be, but can't be changed).
+export function setPickerOff(key, off, why) {
+  const pick = document.querySelector(`.pick[data-key="${key}"]`); if (!pick) return;
+  pick.classList.toggle('off', off);
+  if (off) pick.setAttribute('aria-disabled', 'true'); else pick.removeAttribute('aria-disabled');
+  pick.dataset.why = off ? why : '';
+}
+
+// Grey a switch out: it shows off and can't be flipped (its saved setting is kept).
+export function setSwitchOff(name, off, why) {
+  const sw = document.querySelector(`.switch[data-toggle="${name}"]`); if (!sw) return;
+  sw.classList.toggle('off', off);
+  if (off) sw.setAttribute('aria-disabled', 'true'); else sw.removeAttribute('aria-disabled');
+  if (sw.dataset.tip == null) sw.dataset.tip = sw.title || '';
+  sw.title = off ? why : sw.dataset.tip;
 }
 
 export function refreshPickers(state) {
@@ -110,7 +131,8 @@ export function refreshPickers(state) {
     }
     pick.setAttribute('aria-valuenow', String(i));
     pick.setAttribute('aria-valuetext', label);
-    if (list[i][2]) pick.title = list[i][2]; else pick.removeAttribute('title');
+    const tip = pick.dataset.why || list[i][2];
+    if (tip) pick.title = tip; else pick.removeAttribute('title');
     pick.querySelectorAll('.pk-pips i').forEach((p, j) => p.classList.toggle('on', j === i));
   });
   document.querySelectorAll('.switch[data-toggle]').forEach(sw => {

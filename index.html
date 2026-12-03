@@ -11,27 +11,32 @@
 <link rel="stylesheet" href="styles/base.css?v=7f9d21f210">
 <link rel="stylesheet" href="styles/hud.css?v=1b83ad53a5">
 <link rel="stylesheet" href="styles/dock.css?v=646672ff56">
+<link rel="stylesheet" href="styles/gallery.css?v=2d9f7a5157">
 <link rel="stylesheet" href="styles/responsive.css?v=e8632b0797">
 <!-- stamp:start -->
 <script type="importmap">
 {
  "imports": {
-  "./src/audio/ambience.js": "./src/audio/ambience.js?v=7ec434feb7",
-  "./src/audio/context.js": "./src/audio/context.js?v=7be024f4cb",
-  "./src/audio/index.js": "./src/audio/index.js?v=b6653edb75",
+  "./src/audio/ambience.js": "./src/audio/ambience.js?v=ab6ec99672",
+  "./src/audio/context.js": "./src/audio/context.js?v=d98f8d577e",
+  "./src/audio/index.js": "./src/audio/index.js?v=a8416c3fc8",
   "./src/audio/music.js": "./src/audio/music.js?v=711a0c3f7d",
-  "./src/config/presets.js": "./src/config/presets.js?v=d97705c81d",
+  "./src/config/presets.js": "./src/config/presets.js?v=3afc8eb4dd",
   "./src/core/storage.js": "./src/core/storage.js?v=e0fa3b311e",
   "./src/core/utils.js": "./src/core/utils.js?v=3016988906",
-  "./src/main.js": "./src/main.js?v=91aef89fec",
+  "./src/main.js": "./src/main.js?v=fc8c8ad434",
+  "./src/photo/scene.js": "./src/photo/scene.js?v=8b5dd5bfb0",
+  "./src/photo/store.js": "./src/photo/store.js?v=ccc2d96a53",
+  "./src/photo/thumbs.js": "./src/photo/thumbs.js?v=990360fab9",
   "./src/render/atlas.js": "./src/render/atlas.js?v=a3f9c94364",
   "./src/render/gl.js": "./src/render/gl.js?v=b0879c7eb7",
-  "./src/render/renderer.js": "./src/render/renderer.js?v=e73e531628",
+  "./src/render/renderer.js": "./src/render/renderer.js?v=e78e91b692",
   "./src/render/shaders/bloom.frag.js": "./src/render/shaders/bloom.frag.js?v=b59eb2082f",
   "./src/render/shaders/common.glsl.js": "./src/render/shaders/common.glsl.js?v=36f22e816d",
-  "./src/render/shaders/display.frag.js": "./src/render/shaders/display.frag.js?v=a9b23d57e9",
+  "./src/render/shaders/display.frag.js": "./src/render/shaders/display.frag.js?v=7fc2030186",
   "./src/render/shaders/effects.glsl.js": "./src/render/shaders/effects.glsl.js?v=037e4b5b76",
   "./src/render/shaders/fullscreen.vert.js": "./src/render/shaders/fullscreen.vert.js?v=52b653d160",
+  "./src/render/shaders/photo.frag.js": "./src/render/shaders/photo.frag.js?v=24d30a681e",
   "./src/render/shaders/scene-main.glsl.js": "./src/render/shaders/scene-main.glsl.js?v=0feb10280a",
   "./src/render/shaders/scene.frag.js": "./src/render/shaders/scene.frag.js?v=857f760df3",
   "./src/render/shaders/scenery.glsl.js": "./src/render/shaders/scenery.glsl.js?v=260b2ce24e",
@@ -42,18 +47,20 @@
   "./src/render/shaders/water.glsl.js": "./src/render/shaders/water.glsl.js?v=871a205e27",
   "./src/state/grid.js": "./src/state/grid.js?v=b1d2da7d12",
   "./src/state/params.js": "./src/state/params.js?v=65a6b9881b",
-  "./src/state/settings.js": "./src/state/settings.js?v=2814c4f7e2",
+  "./src/state/settings.js": "./src/state/settings.js?v=ce1c376baf",
   "./src/ui/autoplay-tip.js": "./src/ui/autoplay-tip.js?v=cfbd2a8d15",
-  "./src/ui/dock.js": "./src/ui/dock.js?v=177e69d7e3",
+  "./src/ui/dock.js": "./src/ui/dock.js?v=4ed394956c",
   "./src/ui/dom.js": "./src/ui/dom.js?v=7eee12bfba",
-  "./src/ui/hud.js": "./src/ui/hud.js?v=a4ad75d123",
-  "./src/ui/input.js": "./src/ui/input.js?v=f7a7e1d639",
-  "./src/ui/pickers.js": "./src/ui/pickers.js?v=9980a3b7ff",
+  "./src/ui/framing.js": "./src/ui/framing.js?v=1c37b54a30",
+  "./src/ui/gallery.js": "./src/ui/gallery.js?v=6f6b3a0bc9",
+  "./src/ui/hud.js": "./src/ui/hud.js?v=bd8d7be4bf",
+  "./src/ui/input.js": "./src/ui/input.js?v=f0977ebf81",
+  "./src/ui/pickers.js": "./src/ui/pickers.js?v=df525463f8",
   "./src/ui/settings-sheet.js": "./src/ui/settings-sheet.js?v=e1bcc1a465",
   "./src/ui/sun-panel.js": "./src/ui/sun-panel.js?v=6e7d1b4f5c",
   "./src/ui/time-format.js": "./src/ui/time-format.js?v=9f51d61253",
   "./src/world/bake.js": "./src/world/bake.js?v=e752b7328d",
-  "./src/world/dynamics.js": "./src/world/dynamics.js?v=6215729a3e",
+  "./src/world/dynamics.js": "./src/world/dynamics.js?v=8e234a89cf",
   "./src/world/place.js": "./src/world/place.js?v=21f75b61b1",
   "./src/world/season.js": "./src/world/season.js?v=9ae30e9570",
   "./src/world/sun.js": "./src/world/sun.js?v=716ef50e7b",
@@ -100,6 +107,13 @@
   </div>
   <div id="dock-body">
     <div class="opts">
+      <div class="opt"><span class="opt-name" id="d-scene">scene</span>
+        <button id="gallery-btn" type="button" class="scene-btn" aria-haspopup="dialog" aria-controls="gallery" aria-labelledby="d-scene scene-name" title="Gallery (G)">
+          <span id="scene-name">lakeside</span>
+          <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 1.5h3.5v3.5H1.5zM7 1.5h3.5v3.5H7zM1.5 7h3.5v3.5H1.5zM7 7h3.5v3.5H7z" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/></svg>
+        </button></div>
+      <div class="opt" id="frame-row" hidden><span class="opt-name" id="d-frame">frame</span><div class="pick" data-key="frame" aria-labelledby="d-frame"></div></div>
+      <div class="opt-sub" id="frame-hint" hidden><span class="kb-only">drag to move · scroll to zoom · double-click resets</span><span class="touch-only">drag to move · pinch to zoom · double-tap resets</span></div>
       <div class="opt"><span class="opt-name" id="d-season">season</span><div class="pick" data-key="season" aria-labelledby="d-season"></div></div>
       <div class="opt"><span class="opt-name" id="d-weather">weather</span><div class="pick" data-key="weather" aria-labelledby="d-weather"></div></div>
       <div class="opt"><span class="opt-name" id="d-time">time</span><div class="pick" data-key="time" aria-labelledby="d-time"></div></div>
@@ -165,6 +179,7 @@
       <div class="pane" role="tabpanel" id="pane-help" aria-labelledby="tab-help">
         <ul class="keys">
           <li><span>push the swing</span><span class="kb-only">click the scene · <kbd>space</kbd></span><span class="touch-only">tap the scene</span></li>
+          <li><span>gallery: your photos</span><span><kbd>G</kbd></span></li>
           <li><span>season · weather · time</span><span><kbd>S</kbd> <kbd>W</kbd> <kbd>T</kbd></span></li>
           <li><span>vibe · dots/ascii</span><span><kbd>V</kbd> <kbd>D</kbd></span></li>
           <li><span>mute · settings</span><span><kbd>M</kbd> <kbd>,</kbd></span></li>
@@ -178,6 +193,23 @@
   </section>
 </div>
 
+<div id="gallery" hidden>
+  <div class="sheet-backdrop" data-gclose></div>
+  <section class="sheet gallery-sheet" role="dialog" aria-modal="true" aria-labelledby="gallery-title">
+    <header class="sheet-head">
+      <h2 id="gallery-title">gallery <span id="g-count"></span></h2>
+      <button class="icon-btn" type="button" data-gclose aria-label="Close gallery" title="Close (Esc)">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+    <div id="g-grid" class="g-grid" role="group" aria-label="Scenes"></div>
+    <input id="g-file" type="file" accept="image/*" multiple hidden>
+    <p class="g-note">Your photos stay on this device and are never uploaded. They’re shown as they are: season, weather, time of day, fairy lights and ambience only apply to the lakeside.<span class="kb-only"> You can also drop a photo anywhere on the page.</span></p>
+  </section>
+</div>
+
+<div id="drop" aria-hidden="true"><div class="drop-box">drop a photo to turn it into dots</div></div>
+
 <div id="autoplay-tip" role="dialog" aria-labelledby="ap-title" hidden>
   <div id="ap-title">♪ Want the music to start by itself next time?</div>
   <p id="ap-body"></p>
@@ -187,6 +219,6 @@
 <div id="toast" class="hud" role="status"></div>
 <div id="nogl" hidden>This scene needs WebGL2. Try a recent Chrome, Safari, Firefox or Edge.</div>
 
-<script type="module" src="src/main.js?v=91aef89fec"></script>
+<script type="module" src="src/main.js?v=fc8c8ad434"></script>
 </body>
 </html>

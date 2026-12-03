@@ -47,6 +47,7 @@ export const OPTIONS = {
   weather: [['auto', 'auto'], ['clear', 'clear'], ['cloudy', 'cloudy'], ['rain', 'rain'], ['storm', 'storm'], ['fog', 'fog'], ['snow', 'snow']],
   time: [['auto', 'auto'], ['dawn', 'dawn'], ['day', 'day'], ['dusk', 'dusk'], ['night', 'night']],
   mode: [['dots', 'dots'], ['ascii', 'ascii']],
+  frame: [['fill', 'fill', 'Fill the screen, cropping the edges that don’t fit'], ['fit', 'fit', 'Show the whole photo']],
   clock: [['12h', '12-hour'], ['24h', '24-hour']],
   detail: [['chunky', 'chunky'], ['normal', 'normal'], ['fine', 'fine'], ['ultra', 'ultra']], // low → high, so → means more detail
   // music chord loops (defined in audio/music.js); the third item is the hover tooltip

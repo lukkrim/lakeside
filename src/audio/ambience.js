@@ -1,6 +1,6 @@
 // Nature sounds that follow the scene: rain, wind, lapping water, crickets, birds,
 // thunder and the creak of the swing.
-import { A, st, gain, biq, osc, loop, chain, set } from './context.js';
+import { A, gain, biq, osc, loop, chain, set, ambOn } from './context.js';
 
 export function setupAmbience() {
   const N = A.N, bus = A.ambBus;
@@ -41,7 +41,7 @@ export function updateAmbience(P, dt) {
 
 // ---- one-shots
 export function thunder(delay, strength) {
-  if (!A.ac || !st.amb) return;
+  if (!A.ac || !ambOn()) return;
   const t = A.ac.currentTime + delay;
   const s = A.ac.createBufferSource(); s.buffer = A.N.brown;
   const lp = biq('lowpass', 420); lp.frequency.setValueAtTime(420, t); lp.frequency.exponentialRampToValueAtTime(90, t + 3);
@@ -50,7 +50,7 @@ export function thunder(delay, strength) {
   chain(s, lp, g, A.ambBus); s.start(t, Math.random()); s.stop(t + 4.5);
 }
 function chirp() {
-  if (!A.ac || !st.amb) return;
+  if (!A.ac || !ambOn()) return;
   const ac = A.ac;
   let t = ac.currentTime + 0.05; const n = 2 + (Math.random() * 3) | 0, base = 2600 + Math.random() * 1400;
   for (let i = 0; i < n; i++) {
@@ -62,7 +62,7 @@ function chirp() {
   }
 }
 export function creak(amount) {
-  if (!A.ac || !st.amb) return;
+  if (!A.ac || !ambOn()) return;
   const t = A.ac.currentTime, o = A.ac.createOscillator(); o.type = 'sawtooth';
   o.frequency.setValueAtTime(140 + Math.random() * 40, t); o.frequency.linearRampToValueAtTime(110, t + 0.35);
   const g = A.ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.012 * amount, t + 0.08); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.4);

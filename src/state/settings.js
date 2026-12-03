@@ -15,5 +15,7 @@ export const ui = {
   lights: store.get('lights', true) !== false,
   clock: pick('clock', store.get('clock', sysClock), sysClock),
   fps: store.get('fps', false) === true, // show the fps counter next to the clock
+  scene: String(store.get('scene', 'lake') || 'lake'), // 'lake' or a photo id (see photo/scene.js)
+  frame: 'fill', // the current photo's framing (fill / fit); saved with the photo, not here
   preview: null, // minutes after midnight while scrubbing the sun preview; null = live (not saved)
 };

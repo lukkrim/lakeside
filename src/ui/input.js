@@ -9,6 +9,11 @@ import { Sound } from '../audio/index.js';
 import { choose, toggle, refresh } from './dock.js';
 import { $ } from './dom.js';
 import { toggleSettings, closeSettings, settingsOpen } from './settings-sheet.js';
+import { toggleGallery, closeGallery, galleryOpen } from './gallery.js';
+import { bindFraming } from './framing.js';
+import { isPhoto } from '../photo/scene.js';
+import { toast } from './hud.js';
+import { PHOTO_OFF } from './dock.js';
 
 // Hide the panel and cursor after a few seconds without input.
 let idleT = null;
@@ -35,6 +40,7 @@ export function syncAudioPrompt() {
   refresh();
 }
 
+// (frame is cycled with the panel picker; it has no shortcut)
 const cycle = key => { const o = OPTIONS[key].map(x => x[0]); choose(key, o[(o.indexOf(ui[key]) + 1) % o.length]); };
 
 // Fullscreen. Normally the browser grabs Esc to leave fullscreen before the page sees it.
@@ -55,15 +61,17 @@ const isControl = el => !!el && el.closest && !!el.closest('button, input, selec
 function onKey(e) {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key.toLowerCase();
-  if (k === 'escape') { if (settingsOpen()) closeSettings(); else exitFullscreen(); return; }
+  if (k === 'escape') { if (galleryOpen()) closeGallery(); else if (settingsOpen()) closeSettings(); else exitFullscreen(); return; }
   if ((k === ' ' || k === 'enter') && isControl(e.target)) return;
-  if (k === ',') toggleSettings();
-  else if (k === 'h') { closeSettings(); document.body.classList.toggle('zen'); }
+  if (k === ',') { closeGallery(); toggleSettings(); }
+  else if (k === 'g') { closeSettings(); toggleGallery(); }
+  else if (k === 'h') { closeSettings(); closeGallery(); document.body.classList.toggle('zen'); }
   else if (k === 'f') toggleFullscreen();
-  else if (k === ' ') { e.preventDefault(); pushSwing(0); }
-  else if (k === 's') cycle('season');
-  else if (k === 'w') cycle('weather');
-  else if (k === 't') cycle('time');
+  else if (k === ' ') { e.preventDefault(); if (!isPhoto()) pushSwing(0); }
+  else if (k === 's' || k === 'w' || k === 't') {
+    if (isPhoto()) toast(PHOTO_OFF, 3600);
+    else cycle({ s: 'season', w: 'weather', t: 'time' }[k]);
+  }
   else if (k === 'd') cycle('mode');
   else if (k === 'm') toggle('mute');
   else if (k === 'v') cycle('vibe');
@@ -76,7 +84,8 @@ export function bindInput() {
   Sound.onChange(syncAudioPrompt);
   window.addEventListener('keydown', onKey);
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) navigator.keyboard?.unlock?.(); });
-  canvas.addEventListener('pointerdown', e => pushSwing(e.clientX / window.innerWidth));
+  canvas.addEventListener('pointerdown', e => { if (!isPhoto()) pushSwing(e.clientX / window.innerWidth); });
+  bindFraming();
   let resizeT = null;
   window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(resize, 160); });
 }

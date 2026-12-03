@@ -11,7 +11,8 @@ export const A = {
 };
 
 // User-facing switches (persisted by the dock).
-export const st = { music: true, amb: true, vol: 0.6, muted: false, started: false };
+export const st = { music: true, amb: true, vol: 0.6, muted: false, started: false, ambHeld: false }; // ambHeld: a photo is showing
+export const ambOn = () => st.amb && !st.ambHeld;
 export const masterLevel = () => (st.muted ? 0 : st.vol);
 
 export const gain = v => { const g = A.ac.createGain(); g.gain.value = v; return g; };
@@ -43,7 +44,7 @@ export function createContext() {
   A.master = gain(masterLevel());
   const comp = A.ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3;
   chain(A.master, comp, A.ac.destination);
-  A.ambBus = gain(st.amb ? 1 : 0); A.ambBus.connect(A.master);
+  A.ambBus = gain(ambOn() ? 1 : 0); A.ambBus.connect(A.master);
   A.musicBus = gain(0); chain(A.musicBus, biq('lowpass', 2300, 0.4), A.master);
   A.N.white = buf('white', 3); A.N.brown = buf('brown', 4);
 }

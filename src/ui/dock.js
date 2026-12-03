@@ -10,10 +10,19 @@ import { Sound } from '../audio/index.js';
 import { $ } from './dom.js';
 import { updateSunPanel, bindSunPanel, updatePlace } from './sun-panel.js';
 import { bindSettings } from './settings-sheet.js';
-import { buildPickers, refreshPickers } from './pickers.js';
+import { buildPickers, refreshPickers, setPickerOff, setSwitchOff } from './pickers.js';
+import { isPhoto, scene, onScene, setFit } from '../photo/scene.js';
+import { bindGallery, sceneName } from './gallery.js';
+import { toast } from './hud.js';
+
+// Photos are shown as they are: the lake's season, weather, time of day, fairy lights and
+// nature sounds don't apply to them. Music keeps playing.
+export const PHOTO_OFF = 'photos are shown as they are. season, weather and time of day only change the lakeside';
+const LAKE_ONLY = ['season', 'weather', 'time'];
 
 // What a picker shows: on auto, also what auto resolved to ("auto · early winter").
 function pickLabel(key, val, label) {
+  if (LAKE_ONLY.includes(key) && isPhoto()) return 'off for photos';
   if (val !== 'auto') return val === 'cycle' ? `↻ cycle · ${activeSeason()}` : label;
   if (key === 'season') return `auto · ${seasonLabel()}`;
   if (key === 'weather') return `auto · ${weatherLabel()}`;
@@ -34,25 +43,36 @@ export function buildDock() {
   vol.addEventListener('input', () => { Sound.setVol(+vol.value); store.set('vol', +vol.value); });
   Sound.state.music = store.get('music', true); Sound.state.amb = store.get('amb', true); Sound.state.muted = store.get('muted', false);
   $('mute-btn').addEventListener('click', () => toggle('mute'));
-  buildPickers(choose, toggle, pickLabel);
+  buildPickers(choose, toggle, pickLabel, key => { if (LAKE_ONLY.includes(key)) toast(PHOTO_OFF, 3600); });
+  bindGallery();
+  onScene(sceneChanged);
   Sound.setVibe(ui.vibe);
   bindSunPanel(placeChanged);
   bindSettings();
   updatePlace();
   // live weather: check now, then every minute (it only asks Open-Meteo every 30 minutes)
   onWeather(refresh);
-  const checkWeather = () => { if (ui.weather === 'auto' && !document.hidden) refreshWeather(); };
+  const checkWeather = () => { if (ui.weather === 'auto' && !document.hidden && !isPhoto()) refreshWeather(); }; // (not needed for a photo)
   checkWeather(); setInterval(checkWeather, 60e3);
   document.addEventListener('visibilitychange', checkWeather);
   checkWeatherNow = checkWeather;
 }
 let checkWeatherNow = () => {};
+
+// A new scene is showing. The first time someone opens a photo, say why season is greyed out.
+function sceneChanged(what) {
+  if (what === 'scene' && !isPhoto()) checkWeatherNow(); // back on the lake: catch up on the weather
+  if (isPhoto() && !store.get('photoNote', false)) { store.set('photoNote', true); setTimeout(() => toast(PHOTO_OFF, 5200), 500); }
+  refresh();
+}
 function placeChanged() { checkWeatherNow(); refresh(); }
 
 let resizeT = null;
 export function choose(key, val) {
   if (key === 'vibe') pickVibe(val);
   if (ui[key] === val) return;
+  // framing belongs to the photo, not to the visitor's general settings
+  if (key === 'frame') { ui.frame = val; setFit(val === 'fit'); refresh(); return; }
   ui[key] = val; store.set(key, val);
   // rebuilding the grid takes a moment, so wait until the arrows stop being pressed
   if (key === 'detail') { clearTimeout(resizeT); resizeT = setTimeout(resize, 140); }
@@ -67,6 +87,10 @@ function pickVibe(val) {
   if (!Sound.state.music) { Sound.setMusic(true); store.set('music', true); }
 }
 export function toggle(name) {
+  if (isPhoto() && (name === 'lights' || name === 'amb')) {
+    toast(name === 'lights' ? 'fairy lights hang on the lakeside tree, so they’re off for photos' : 'ambience is the lake’s nature sounds, so it’s off for photos. music still plays', 3600);
+    return;
+  }
   if (name === 'lights') { ui.lights = !ui.lights; store.set('lights', ui.lights); }
   if (name === 'fps') { ui.fps = !ui.fps; store.set('fps', ui.fps); }
   if (name === 'music') { Sound.start(); Sound.setMusic(!Sound.state.music); store.set('music', Sound.state.music); }
@@ -77,8 +101,10 @@ export function toggle(name) {
 // Last summary painted into the panel; main.js refreshes when it would change.
 export let lastSeasonShown = '';
 export function refresh() {
-  const tg = { music: Sound.state.music, amb: Sound.state.amb, lights: ui.lights, fps: ui.fps };
-  refreshPickers(tg);
+  const photo = isPhoto();
+  // fairy lights and ambience read "off" on a photo, without changing the visitor's choice
+  const tg = { music: Sound.state.music, amb: Sound.state.amb && !photo, lights: ui.lights && !photo, fps: ui.fps };
+  Sound.holdAmb(photo);
   $('c-fps').hidden = !ui.fps;
   const m = $('mute-btn'), muted = Sound.state.muted;
   m.setAttribute('aria-pressed', String(muted));
@@ -87,8 +113,16 @@ export function refresh() {
   const s = activeSeason(), tm = activeTime();
   const when = ui.preview == null ? tm : `preview ${tm}`;
   const sl = ui.season === 'cycle' ? '↻ ' + s : ui.season === 'auto' ? seasonLabel() : s;
-  $('dock-summary').textContent = `${sl} · ${ui.weather === 'auto' ? weatherLabel() : ui.weather} · ${when}`;
-  document.documentElement.style.setProperty('--accent', ACCENT[s]);
+  $('dock-summary').textContent = photo ? `your photo · ${sceneName()}` : `${sl} · ${ui.weather === 'auto' ? weatherLabel() : ui.weather} · ${when}`;
+  // photos take their accent colour from the photo itself
+  document.documentElement.style.setProperty('--accent', photo && scene.rec ? scene.rec.accent : ACCENT[s]);
+  $('scene-name').textContent = sceneName();
+  $('frame-row').hidden = $('frame-hint').hidden = !photo;
+  for (const k of LAKE_ONLY) setPickerOff(k, photo, 'Photos are shown as they are; this only changes the lakeside');
+  setSwitchOff('lights', photo, 'Off for photos: the lights hang on the lakeside tree');
+  setSwitchOff('amb', photo, 'Off for photos: these are the lake’s nature sounds');
+  refreshPickers(tg);
   updateSunPanel();
+  if (photo) $('sun-group').hidden = true;
   lastSeasonShown = s;
 }

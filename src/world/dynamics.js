@@ -2,6 +2,7 @@
 import { P } from '../state/params.js';
 import { G } from '../state/grid.js';
 import { Sound } from '../audio/index.js';
+import { isPhoto } from '../photo/scene.js';
 
 export const swingS = { th: 0.02, w: 0, lastSign: 1 };
 export function stepSwing(dt, t) {
@@ -32,7 +33,7 @@ export function stepBirds(dt) {
 export const bolt = { pts: new Float32Array(20), a: 0, flash: 0, next: 6 };
 export function stepLightning(dt) {
   bolt.a *= Math.exp(-dt * 9); bolt.flash *= Math.exp(-dt * 5);
-  if (P.storm < 0.4) return;
+  if (P.storm < 0.4 || isPhoto()) return; // no lightning over a photo
   bolt.next -= dt * P.storm;
   if (bolt.next < 0) {
     bolt.next = 4 + Math.random() * 9;

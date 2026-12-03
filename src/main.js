@@ -10,6 +10,8 @@ import { updateHud, toast } from './ui/hud.js';
 import { bindInput, wake, syncAudioPrompt } from './ui/input.js';
 import { Sound } from './audio/index.js';
 import { initAutoplayTip } from './ui/autoplay-tip.js';
+import { showScene, stepFade, onScene, LAKE } from './photo/scene.js';
+import { syncFraming } from './ui/framing.js';
 
 if (!gl) {
   document.getElementById('nogl').hidden = false;
@@ -18,6 +20,10 @@ if (!gl) {
   initRenderer();
   buildDock();
   resize();
+  // the scene swaps while the picture is dark, so jump straight to the new look then
+  onScene(what => { if (what === 'scene') { stepParams(0, true); syncFraming(); } });
+  // reopen the photo the visitor was looking at last time (the lake if it's gone)
+  if (ui.scene !== LAKE) showScene(ui.scene, { instant: true });
   stepParams(0, true);
   refresh();
   bindInput();
@@ -41,6 +47,7 @@ function frame(now) {
   stepSwing(dt, clockT);
   stepBirds(dt);
   stepLightning(dt);
+  stepFade(dt);
   Sound.update(P, dt);
   draw(clockT);
   guardSmoothness(dt);
