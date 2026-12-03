@@ -28,10 +28,11 @@ float spike(vec2 p, vec2 b, vec2 t, float w){
 
 // ---------------------------------------------------------------- the street tree
 // A small tree outside, lower left. Its skeleton (a leaning trunk, five curved limbs, each
-// forking into side branches and twigs) is always drawn; leaves fill a rounded crown built from
-// overlapping clumps at the ends of the limbs, so it reads as one full canopy with only a few
-// small gaps (more of them in spring and autumn). Bare in winter, when the twig tips show as a
-// fine haze like a real bare tree seen from across the street.
+// forking into side branches and twigs) is always drawn. Leaves fill one dome around the
+// branches, with a lobed, leafy edge and a flatter underside, so it reads as a real tree crown
+// with a bit of trunk below; inside, clusters of leaves catch the light. Only a few small gaps
+// (more in spring and autumn). Bare in winter, when the twig tips show as a fine haze, like a
+// real bare tree seen from across the street.
 vec2 tdir(float a){ return vec2(sin(a), -cos(a)); }
 void streetTree(vec2 q, float wh, inout vec3 col){
   // (low in the window, trunk out of sight: we're looking down on it from an upper floor)
@@ -41,8 +42,6 @@ void streetTree(vec2 q, float wh, inout vec3 col){
   float sway=sin(uT*.7)*.006*uWind*k;
   vec2 base=vec2(tc.x+.012*k, uWin.w+.06), fork=tc+vec2(.004,.07)*k;
   float t, d=sdSeg(q, base, fork, t)-mix(.012,.008,t)*k;       // trunk
-  float grow=mix(.55,1., smoothstep(0.,.8,uFoliage));
-  float cd=1e3; vec2 cc=tc; float cr=rr;                        // nearest leaf clump (for shading)
   for(int i=0;i<5;i++){
     float fi=float(i);
     float a=-.95+fi*.475+.12*sin(fi*2.3);
@@ -62,16 +61,16 @@ void streetTree(vec2 q, float wh, inout vec3 col){
     }
     d=min(d, sdSeg(q, p2, p2+tdir(a-.4)*L*.17, t)-.0011*k);
     d=min(d, sdSeg(q, p2, p2+tdir(a+.45)*L*.15, t)-.0011*k);
-    // leaf clumps at the end and the middle of each limb
-    vec2 c1=p2+tdir(a)*L*.02; float r1=rr*.42*grow;
-    vec2 c2=mix(p1,p2,.25);    float r2=rr*.34*grow;
-    float d1=length(q-c1)/r1, d2=length(q-c2)/r2;
-    if(d1<cd){ cd=d1; cc=c1; cr=r1; }
-    if(d2<cd){ cd=d2; cc=c2; cr=r2; }
   }
-  vec2 c0=tc+vec2(0.,-.28)*rr;
-  float dc=length(q-c0)/(rr*.58*grow);
-  if(dc<cd){ cd=dc; cc=c0; cr=rr*.58*grow; }
+
+  // the crown's outline: a dome over the fork, lobed at the edge, flatter underneath
+  float grow=mix(.72,.86, smoothstep(0.,.8,uFoliage));   // full leaf stays about early-winter size
+  vec2 cC=fork+vec2(-.01*k, -.36*rr);
+  vec2 rel=(q-cC)/(vec2(.74,.6)*rr*grow);
+  rel.y*=rel.y>0. ? 1.6 : 1.;                             // a flatter underside, so the trunk shows
+  float th=atan(rel.y, rel.x);
+  float lobes=1.+.1*sin(th*5.+1.3)+.06*sin(th*8.+.4)+.035*sin(th*13.+2.);
+  float cd=length(rel)/lobes;
 
   // branches and twigs (twigs thinner than a cell come out as soft, faint lines)
   vec3 bark=uBark*.42*(.3+.7*uAmb)*(1.-uNight*.5);
@@ -79,7 +78,7 @@ void streetTree(vec2 q, float wh, inout vec3 col){
   col=mix(col, mix(bark, gHz, .1+uFog*.4), fillB(d));
   // bare-season twig haze over the crown
   float leafVis=smoothstep(.05,.35,uFoliage);
-  float edge=(fbm3(q*14.)-.5)*.35+(vn(q*H*.45)-.5)*.12;
+  float edge=(fbm3(q*14.)-.5)*.22+(vn(q*H*.45)-.5)*.12;
   float crownIn=smoothstep(1.08,.9,cd+edge);
   float twig=smoothstep(.55,.78, vn(vec2(q.x*170.+q.y*55., q.y*150.-q.x*40.)));
   col=mix(col, mix(bark, gHz, .25+uFog*.4), crownIn*twig*(1.-leafVis)*.5);
@@ -90,14 +89,17 @@ void streetTree(vec2 q, float wh, inout vec3 col){
   float hn=vn(q*H*.33+7.);
   leaf*=1.-holes*smoothstep(.62,.82,hn)*(.3+.7*smoothstep(.45,.95,cd));
   if(leaf>0.){
-    vec2 rel=(q-cc)/cr;
+    // clusters of leaves: bright where they face the light, dark in the gaps between them
     float side=gSunDir.x>0. ? 1. : -1.;
-    float tex=vn(q*H*.2+vec2(sway*40.,0.)), fine=vn(q*H*.6);
-    float lit=.5-rel.y*.4+rel.x*.2*side+(tex-.5)*.7+(fine-.5)*.25;
+    // (warped and mixed at two sizes, so they don't line up like scales)
+    vec2 wq=(q+vec2(sway,0.))*vec2(26.,30.)/k+(vec2(fbm3(q*9.), fbm3(q*9.+5.))-.5)*1.8;
+    float cl=1.-smoothstep(.1,.85, mix(worley(wq).x, worley(wq*1.9+3.).x, .4));
+    float fine=vn(q*H*.6);
+    float lit=.45-rel.y*.35+rel.x*.15*side+(cl-.5)*.55+(fine-.5)*.25;
     vec3 lc=mix(uLeafD, uLeafM, smoothstep(.1,.55,lit));
     lc=mix(lc, uLeafL, smoothstep(.62,.98,lit)*(.5+.5*gSunStr));
     lc*=(.35+.65*uAmb)*(1.-uNight*.55)*(.85+.3*gSunStr);
-    float acc=step(h21(floor(q*H)+5.), uAccentAmt*smoothstep(.08,.2,uAccentAmt));
+    float acc=step(h21(floor(q*H)+5.), uAccentAmt*.65*smoothstep(.08,.2,uAccentAmt));
     lc=mix(lc, uAccent*(.5+.5*uAmb)*(1.-uNight*.5), acc*.8);
     lc=mix(lc, gHz, .1+uFog*.4);
     col=mix(col, lc, leaf);
