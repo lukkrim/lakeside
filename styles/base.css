@@ -3,7 +3,11 @@
   --bg:#050706;
   --fg:#ecebdf;
   --dim:rgba(236,235,223,.62);
-  --faint:rgba(236,235,223,.36);
+  /* faint text is still meant to be read: .52 keeps small labels above 4.5:1 on the panel */
+  --faint:rgba(236,235,223,.52);
+  /* room for the notch and home indicator on phones (0 elsewhere) */
+  --sa-t:env(safe-area-inset-top,0px);--sa-r:env(safe-area-inset-right,0px);
+  --sa-b:env(safe-area-inset-bottom,0px);--sa-l:env(safe-area-inset-left,0px);
   --panel:rgba(8,10,9,.52);
   --line:rgba(255,255,255,.085);
   --accent:#c4dc78;
@@ -14,6 +18,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);overflow:hid
   font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;-webkit-font-smoothing:antialiased;
   -webkit-tap-highlight-color:transparent}
 #scene{position:fixed;inset:0;display:block;width:100vw;height:100vh;cursor:pointer;touch-action:manipulation}
+body.no-tap #scene{cursor:default}
 body.idle #scene{cursor:none}
 
 #nogl{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--dim);font-size:13px}

@@ -9,7 +9,7 @@
 //   tap the glass  -> a big drop wanders down from where you tapped
 import { store } from '../../core/storage.js';
 import { G } from '../../state/grid.js';
-import { click } from './sounds.js';
+import { click, tapGlass, purr } from './sounds.js';
 
 export const room = {
   win: [0, 0, 1, 1],   // window opening: left, top, right, bottom
@@ -54,14 +54,23 @@ export function toggleLamp() {
   click(room.lampOn);
 }
 
-// x, y in scene units. Returns what was tapped, if anything.
-export function tapRoom(x, y, t) {
+// What's at x, y (scene units), if it does something when tapped: 'lamp', 'cat' or 'glass'.
+export function hitRoom(x, y) {
   const [l, top, r, b] = room.win, d = room.desk, S = room.scale;
-  if (Math.abs(x - room.lamp[0]) < .08 * S + .01 && y > d - .3 * S && y < d + .02) { toggleLamp(); return 'lamp'; }
-  if (Math.abs(x - room.cat[0]) < .06 * S + .01 && y > d - .17 * S && y < d + .01) { lookT = t; return 'cat'; }
-  if (x > l && x < r && y > top && y < b - .02) {
-    room.taps.set([x, y, t], tapI * 3); tapI = (tapI + 1) % 32;
-    return 'glass';
-  }
+  if (Math.abs(x - room.lamp[0]) < .08 * S + .01 && y > d - .3 * S && y < d + .02) return 'lamp';
+  if (Math.abs(x - room.cat[0]) < .06 * S + .01 && y > d - .17 * S && y < d + .01) return 'cat';
+  if (x > l && x < r && y > top && y < b - .02) return 'glass';
   return null;
+}
+
+// A tap: switch the lamp, the cat looks round (and purrs), or a drop runs from the fingertip.
+export function tapRoom(x, y, t) {
+  const hit = hitRoom(x, y);
+  if (hit === 'lamp') toggleLamp();
+  if (hit === 'cat') { if (!(lookT >= 0 && t - lookT < 2.4)) purr(); lookT = t; }
+  if (hit === 'glass') {
+    room.taps.set([x, y, t], tapI * 3); tapI = (tapI + 1) % 32;
+    tapGlass((x / (G.R || 1)) * 2 - 1);
+  }
+  return hit;
 }

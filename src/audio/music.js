@@ -23,6 +23,10 @@
 //   drums   'swing' (lazy hip-hop kit), 'brush' (brushes and a soft kick) or 'sparse' (kick + rim)
 //   leadVoice 'rhodes' or 'bell' (little music-box notes), played now and then through tape delay
 //   tone    how bright the music is (low-pass, Hz); crackle: vinyl noise level
+//
+// The music also follows the scene (setMood): rain softens the drums, night and rain darken the
+// tone, and a thunderclap dips it for a moment (duckFor). beatPulse() says how close the last
+// beat was, from the audio clock, so the fairy lights can glow in time.
 import { A, st, gain, biq, osc, loop, chain, set, buf, musicLevel } from './context.js';
 import { rng } from '../core/utils.js';
 
@@ -38,6 +42,8 @@ let cur = null, pending = null;
 let SPB = 60 / 72, ST = SPB / 4;
 let timer = null, nextT = 0, step = 0, chord = '', delayIn = null, delayNode = null;
 let bar = 0, pass = 0, motifs = null;   // where we are in the song, and its melodies
+const mood = { drums: 1, tone: 1 };      // set by the weather and time of day (setMood)
+const beats = [];                        // recently scheduled beats: time, strength, ...
 export const currentChord = () => chord;
 // where the song is: section, bar within it, and how many times it has come round
 export const songPos = () => (cur ? { theme: cur.id, ...where(bar), pass } : null);
@@ -56,7 +62,7 @@ function applyTheme(v) {
   SPB = 60 / v.bpm; ST = SPB / 4;
   if (A.ac) {
     if (delayNode) delayNode.delayTime.setTargetAtTime(SPB * 0.75, A.ac.currentTime, 0.1);
-    if (A.N.tone) A.N.tone.frequency.setTargetAtTime(v.tone, A.ac.currentTime, 0.8);
+    if (A.N.tone) A.N.tone.frequency.setTargetAtTime(v.tone * mood.tone, A.ac.currentTime, 0.8);
     if (A.N.crackle) set(A.N.crackle.gain, v.crackle * musicLevel(), 0.8);
   }
 }
@@ -69,6 +75,7 @@ export function setupMusic() {
   const fb = gain(0.36), dlp = biq('lowpass', 1700);
   chain(delayIn, dl, dlp, fb, dl); chain(dlp, gain(0.55), A.musicBus);
   N.wow = gain(7); chain(osc(0.55), N.wow);
+  N.drums = gain(mood.drums); N.drums.connect(A.musicBus); // the kit has its own level (rain softens it)
   // the tab was hidden: fill the longer schedule now rather than at the next (slowed) tick
   document.addEventListener('visibilitychange', () => { if (timer) tick(); });
   if (!cur) { const first = THEMES.values().next().value; if (first) applyTheme(Object.assign({}, DEF, first)); }
@@ -148,25 +155,25 @@ function bass(n, t, dur) {
 function kick(t, v = 1) {
   const ac = A.ac, o = ac.createOscillator(); o.frequency.setValueAtTime(115, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.13);
   const g = ac.createGain(); g.gain.setValueAtTime(0.5 * v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
-  o.connect(g); g.connect(A.musicBus); o.start(t); o.stop(t + 0.4);
+  o.connect(g); g.connect(A.N.drums); o.start(t); o.stop(t + 0.4);
 }
-function noiseHit(t, type, f, q, v, dec, attack = 0) {
+function noiseHit(t, type, f, q, v, dec, attack = 0, out = A.musicBus) {
   const s = A.ac.createBufferSource(); s.buffer = A.N.white;
   const g = A.ac.createGain();
   if (attack) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + attack); g.gain.exponentialRampToValueAtTime(0.001, t + attack + dec); }
   else { g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + dec); }
-  chain(s, biq(type, f, q), g, A.musicBus); s.start(t, Math.random() * 2); s.stop(t + attack + dec + 0.05);
+  chain(s, biq(type, f, q), g, out); s.start(t, Math.random() * 2); s.stop(t + attack + dec + 0.05);
 }
 function snare(t) {
-  noiseHit(t, 'bandpass', 1800, 0.7, 0.14, 0.2);
+  noiseHit(t, 'bandpass', 1800, 0.7, 0.14, 0.2, 0, A.N.drums);
   const o = A.ac.createOscillator(); o.type = 'triangle'; o.frequency.value = 185;
   const g = A.ac.createGain(); g.gain.setValueAtTime(0.06, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
-  o.connect(g); g.connect(A.musicBus); o.start(t); o.stop(t + 0.12);
+  o.connect(g); g.connect(A.N.drums); o.start(t); o.stop(t + 0.12);
 }
-const hat = (t, v) => noiseHit(t, 'highpass', 7600, 0.5, 0.04 * v, 0.05);
-const brushSwish = (t, v) => noiseHit(t, 'bandpass', 3200, 0.45, 0.035 * v, 0.22, 0.05); // a brush sweeping the snare
-const brushTap = (t, v) => noiseHit(t, 'bandpass', 2400, 0.8, 0.05 * v, 0.07);
-const rim = t => noiseHit(t, 'bandpass', 2600, 6, 0.09, 0.03);
+const hat = (t, v) => noiseHit(t, 'highpass', 7600, 0.5, 0.04 * v, 0.05, 0, A.N.drums);
+const brushSwish = (t, v) => noiseHit(t, 'bandpass', 3200, 0.45, 0.035 * v, 0.22, 0.05, A.N.drums); // a brush sweeping the snare
+const brushTap = (t, v) => noiseHit(t, 'bandpass', 2400, 0.8, 0.05 * v, 0.07, 0, A.N.drums);
+const rim = t => noiseHit(t, 'bandpass', 2600, 6, 0.09, 0.03, 0, A.N.drums);
 function lead(n, t, dur) {
   const g = cur.leadVoice === 'bell' ? bellVoice(mtof(n), t, dur, 0.035) : epVoice(mtof(n), t, dur, 0.045);
   g.connect(delayIn);
@@ -280,6 +287,11 @@ function playStep(k, time) {
   const next = chordAt(where(bar + 1));
   const t = time + ((k % 2) ? ST * cur.swing : 0); // lazy swing
   const quiet = w.sec === 'intro' || w.sec === 'outro', brk = w.sec === 'break';
+  // remember the beats (for the lights): strong on the bar line, softer in the quiet sections
+  if (k % 4 === 0) {
+    beats.push(time, (k === 0 ? 1 : 0.6) * (quiet || brk ? 0.45 : 1));
+    if (beats.length > 32) beats.splice(0, 2);
+  }
   // chords
   if (k === 0) {
     chord = ch.n;
@@ -333,7 +345,7 @@ function tick() {
         bar++;
         if (bar % SONG_BARS === 0) { pass++; motifs = makeMotifs(cur, pass); }
       }
-      if (cur && A.N.tone) A.N.tone.frequency.setTargetAtTime(cur.tone * where(bar).tone, Math.max(nextT, now), 1.4);
+      if (cur && A.N.tone) A.N.tone.frequency.setTargetAtTime(cur.tone * where(bar).tone * mood.tone, Math.max(nextT, now), 1.4);
       step = 0;
     }
     if (cur && nextT >= now) playStep(step, nextT);
@@ -347,4 +359,35 @@ export function syncMusic(tc = 0.4) {
   set(A.N.crackle.gain, (cur ? cur.crackle : 0.06) * musicLevel(), tc);
   if (st.music && !timer) { nextT = A.ac.currentTime + 0.08; timer = setInterval(tick, 25); }
   if (!st.music && timer) { setTimeout(() => { if (!st.music) { clearInterval(timer); timer = null; } }, 1500); }
+}
+
+// Follow the scene: rain softens the drums (down to about half in a downpour), night and rain
+// make the tone darker. P is the eased look (state/params.js); a photo has no weather, so it
+// gets the music as written. Called a few times a second; changes glide over a few seconds.
+export function setMood(P, neutral) {
+  const wet = neutral ? 0 : Math.min(1, P.rain + P.storm * 0.5);
+  const drums = 1 - 0.45 * wet, tone = neutral ? 1 : (1 - 0.18 * P.night) * (1 - 0.1 * wet);
+  if (Math.abs(drums - mood.drums) < 0.01 && Math.abs(tone - mood.tone) < 0.01) return;
+  mood.drums = drums; mood.tone = tone;
+  if (!A.ac || !A.N.drums) return;
+  set(A.N.drums.gain, drums, 2);
+  if (cur) A.N.tone.frequency.setTargetAtTime(cur.tone * where(bar).tone * tone, A.ac.currentTime, 2);
+}
+
+// Thunder in `delay` seconds: the music dips under it and comes back up over a couple of
+// seconds, without touching anyone's volume setting.
+export function duckFor(delay, strength) {
+  if (!A.ac) return;
+  const g = A.N.duck.gain, t = A.ac.currentTime + delay;
+  g.cancelScheduledValues(t); g.setTargetAtTime(1 - 0.45 * strength, t, 0.06); g.setTargetAtTime(1, t + 0.7, 1);
+}
+
+// How close the last beat was: 1 right on it, fading to 0 before the next. Uses the audio clock
+// (less the time sound takes to reach the speakers), so lights pulse with what you hear.
+export function beatPulse() {
+  if (!A.ac || !st.music || !timer || A.ac.state !== 'running') return 0;
+  const now = A.ac.currentTime - (A.ac.outputLatency || A.ac.baseLatency || 0);
+  let p = 0;
+  for (let i = 0; i < beats.length; i += 2) if (beats[i] <= now) p = Math.max(p, beats[i + 1] * Math.exp(-(now - beats[i]) * 5));
+  return p * Math.min(1, musicLevel() * 1.5);
 }

@@ -1,5 +1,5 @@
 // The rainy window's sounds, heard from indoors: rain tapping on the glass, single drips, a low
-// city hum, and the click of the lamp. (Wind and thunder are shared and come through muffled.)
+// city hum, and the things you tap: the lamp's click, a fingertip on the glass, the cat's purr. (Wind and thunder are shared and come through muffled.)
 import { A, gain, biq, osc, loop, chain, set, ambOn } from '../../audio/context.js';
 import { registerSounds } from '../../audio/ambience.js';
 
@@ -46,4 +46,34 @@ export function click(on) {
   const g = A.ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.12, t + 0.001);
   g.gain.exponentialRampToValueAtTime(0.0005, t + 0.03);
   chain(s, bp, g, A.master); s.start(t, Math.random()); s.stop(t + 0.04);
+}
+
+// A fingertip on the glass: a soft, dull tick (panned to where you tapped; pan -1..1).
+export function tapGlass(pan) {
+  if (!A.ac) return;
+  const t = A.ac.currentTime;
+  const s = A.ac.createBufferSource(); s.buffer = A.N.white;
+  const g = A.ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.09, t + 0.002);
+  g.gain.exponentialRampToValueAtTime(0.0005, t + 0.07);
+  // the knock of the pane itself: a short low "tock" under the tick
+  const o = A.ac.createOscillator(); o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(260, t + 0.06);
+  const og = A.ac.createGain(); og.gain.setValueAtTime(0.05, t); og.gain.exponentialRampToValueAtTime(0.0005, t + 0.09);
+  const out = A.ac.createStereoPanner ? A.ac.createStereoPanner() : A.ac.createGain();
+  if (out.pan) out.pan.value = Math.max(-0.8, Math.min(0.8, pan));
+  chain(s, biq('bandpass', 1900, 1.6), g, out); chain(o, og, out); out.connect(A.master);
+  s.start(t, Math.random()); s.stop(t + 0.1); o.start(t); o.stop(t + 0.1);
+}
+
+// The cat's purr: a low rumble that flutters about 26 times a second, for a couple of seconds.
+export function purr() {
+  if (!A.ac) return;
+  const t = A.ac.currentTime, len = 2.2;
+  const s = A.ac.createBufferSource(); s.buffer = A.N.brown;
+  const flutter = A.ac.createGain(); flutter.gain.value = 0.5;
+  const lfo = A.ac.createOscillator(); lfo.frequency.value = 26; const depth = gain(0.5);
+  chain(lfo, depth, flutter.gain);
+  const g = A.ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.5, t + 0.25);
+  g.gain.setValueAtTime(0.5, t + len - 0.6); g.gain.linearRampToValueAtTime(0, t + len);
+  chain(s, biq('lowpass', 260, 0.7), flutter, g, A.master);
+  s.start(t, Math.random()); s.stop(t + len + 0.05); lfo.start(t); lfo.stop(t + len + 0.05);
 }

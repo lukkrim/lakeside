@@ -7,7 +7,7 @@ import { gl, program } from '../../render/gl.js';
 import { begin, shared } from '../../render/pass.js';
 import { P } from '../../state/params.js';
 import FS from './shaders/frag.js';
-import { room, layoutRoom, stepRoom, tapRoom, toggleLamp } from './room.js';
+import { room, layoutRoom, stepRoom, tapRoom, hitRoom, toggleLamp } from './room.js';
 import './sounds.js';
 import { THEMES } from './music.js';
 
@@ -23,6 +23,8 @@ export default {
   resize() { layoutRoom(); },
   step(dt, t) { stepRoom(dt, t); },
   tap(x, y, t) { return !!tapRoom(x, y, t); },
+  hover(x, y) { return !!hitRoom(x, y); },  // shows a hand over the lamp, the cat and the glass
+  tip: 'click the lamp, the cat or the window',
   space() { toggleLamp(); },
   draw(t) {
     const p = prog;

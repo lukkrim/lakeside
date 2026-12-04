@@ -9,7 +9,7 @@
 .scene-btn svg{width:12px;height:12px;flex:none;color:var(--dim);transition:color .2s}
 #scene-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .opt[hidden]{display:none}
-.opt-sub>span{font-size:10px;color:var(--faint)}
+.opt-sub>span{font-size:10.5px;color:var(--faint)}
 
 /* a picker or switch that doesn't apply right now (the lake's settings on a photo) */
 .pick.off{opacity:.45}
@@ -55,7 +55,7 @@
 .g-del:focus-visible{box-shadow:0 0 0 1px var(--fg)}
 .g-del.confirm{background:#c2553f;color:#fff}
 @media (pointer:coarse){ .g-del{opacity:1} }
-.g-note{margin:2px 0 0;font-size:10px;line-height:1.55;color:var(--faint)}
+.g-note{margin:2px 0 0;font-size:10.5px;line-height:1.55;color:var(--faint)}
 
 /* dragging a file over the page */
 #drop{position:fixed;inset:0;z-index:20;display:grid;place-items:center;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .18s ease,visibility .18s;

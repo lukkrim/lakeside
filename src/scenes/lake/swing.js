@@ -2,7 +2,7 @@
 import { P } from '../../state/params.js';
 import { G } from '../../state/grid.js';
 import { Sound } from '../../audio/index.js';
-import { creak } from './sounds.js';
+import { creak, push } from './sounds.js';
 
 export const swingS = { th: 0.02, w: 0, lastSign: 1 };
 export function stepSwing(dt, t) {
@@ -17,6 +17,7 @@ export function stepSwing(dt, t) {
 export function pushSwing(xNorm) {
   const sx = G.swing ? (G.swing.pivot[0] + Math.sin(swingS.th) * G.swing.L) / G.R : 0.5;
   swingS.w += (xNorm < sx ? 1 : -1) * 0.26;
+  push();
 }
 export const birds = []; let birdTimer = 6;
 export function stepBirds(dt) {

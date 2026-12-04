@@ -67,10 +67,10 @@ void main(){
   // emissives
   vec4 b2=texelFetch(uCell2,c,0);
   if(uLights>.01){
-    if(b2.r>0.){ float id=b2.r; float bl=.65+.35*sin(uT*1.3+id*1.9); int m=int(mod(id,4.));
+    if(b2.r>0.){ float id=b2.r; float bl=(.65+.35*sin(uT*1.3+id*1.9))*(1.+.4*uBeat); int m=int(mod(id,4.));
       vec3 bc= m==0?vec3(1.,.78,.45): m==1?vec3(1.,.62,.36): m==2?vec3(1.,.9,.72):vec3(1.,.62,.56);
       col=mix(col, bc*1.3, uLights*bl); glow+=uLights*bl; }
-    col+=vec3(1.,.72,.42)*b2.g*uLights*.22;
+    col+=vec3(1.,.72,.42)*b2.g*uLights*.22*(1.+.3*uBeat);
   }
   if(uFireflies>.01 && q.y>.42){
     vec2 g=cf/uPS/16.; vec2 id=floor(g); float h=h21(id+77.);

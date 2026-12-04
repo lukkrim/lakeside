@@ -10,6 +10,8 @@
 //   step(dt, t)                per frame while it's showing
 //   draw(t)                    render the scene pass
 //   tap(x, y, t), space()      a click / tap on the scene (scene units) and the space key
+//   hover(x, y)                optional: is there something to tap here? (shows a hand)
+//   tip                        optional: a one-time hint about what to tap, the first visit
 //
 // Switching fades the picture out, swaps while it's dark (bringing back that scene's own
 // settings), and fades in. The choice is remembered, so a returning visitor reopens what they

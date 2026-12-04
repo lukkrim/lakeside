@@ -1,11 +1,11 @@
 /* Phone layout and reduced motion. Loaded last so it wins. */
 @media (max-width:620px){
-  #dock{left:14px;right:14px;bottom:14px;width:auto}
-  #hud{left:16px;bottom:72px}
+  #dock{left:calc(14px + var(--sa-l));right:calc(14px + var(--sa-r));bottom:calc(14px + var(--sa-b));width:auto;max-width:none}
+  #hud{left:calc(16px + var(--sa-l));bottom:calc(72px + var(--sa-b))}
   #hud .stats{gap:12px}
-  #clock{right:16px;top:14px}
-  body:not(.audio-on) #clock{top:38px}
-  #hint{top:12px}
+  #clock{right:calc(16px + var(--sa-r));top:calc(14px + var(--sa-t))}
+  body:not(.audio-on) #clock{top:calc(38px + var(--sa-t))}
+  #hint{top:calc(12px + var(--sa-t))}
   #dock .opt{grid-template-columns:52px 1fr}
   .opt-sub{padding-left:62px}
   #settings{place-items:end center}

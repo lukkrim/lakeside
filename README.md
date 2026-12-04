@@ -27,6 +27,13 @@ Settings (gear, or `,`) also has:
 - **battery saver** (on by default): 30 frames a second once the panel has faded out, since
   the room is often left open for hours. Any input brings back the full rate.
 
+The music follows the scene: rain softens the drums, night and rain darken the tone, thunder
+dips it for a moment, and the fairy lights glow a little brighter on the beat (not with reduce
+flashing on). A limiter at the end of the sound chain keeps a close thunderclap from clipping.
+Taps answer with a sound (the swing's rope, the lamp's click, a knock on the glass, the cat's
+purr), the pointer turns into a hand over things you can tap, and the first visit to each
+scene shows a one-line tip.
+
 Live: https://lukkrim.github.io/lakeside/
 
 ## Run it

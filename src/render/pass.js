@@ -1,10 +1,12 @@
 // Helpers every scene's draw() uses: start the scene pass (one pixel per character cell,
 // drawn into the offscreen target the renderer owns) and set the uniforms all built-in scenes
-// share (time, grid, the eased look P, sun, moon, lightning).
+// share (time, grid, the eased look P, sun, moon, lightning, the music's beat).
 import { gl } from './gl.js';
 import { G } from '../state/grid.js';
 import { P } from '../state/params.js';
 import { bolt } from '../world/lightning.js';
+import { Sound } from '../audio/index.js';
+import { ui } from '../state/settings.js';
 
 export const target = { fbo: null }; // set by renderer.resize()
 
@@ -24,6 +26,8 @@ export function shared(p, t) {
   for (const k of V3) U3(p, cap(k), P[k]);
   for (const k of V1) gl.uniform1f(p.u(cap(k)), P[k]);
   gl.uniform1f(p.u('uFlash'), bolt.flash * 0.6);
+  // the fairy lights glow a little brighter on the beat (not with "reduce flashing" on)
+  gl.uniform1f(p.u('uBeat'), ui.calm ? 0 : Sound.beatPulse());
   gl.uniform2f(p.u('uSunPos'), P.sunP * R, P.sunV);
   gl.uniform2f(p.u('uMoonPos'), P.moonP * R, P.moonV);
   gl.uniform2f(p.u('uSunDir'), P.sunDirX, P.sunDirY);

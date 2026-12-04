@@ -7,6 +7,7 @@ uniform float uPS; // grid scale: rows / 170. Multiply cell-sized things by it t
 uniform highp sampler2D uCell, uCell2, uCol;
 uniform vec3 uSkyTop,uSkyHz,uSun,uTint,uLeafD,uLeafM,uLeafL,uAccent,uGrassD,uGrassL,uWater,uForestD,uForestL,uForestAcc,uBark;
 uniform float uAmb,uNight,uSunVis,uClouds,uGloom,uRain,uSnow,uFog,uWind,uStorm,uFlash;
+uniform float uBeat; // 1 on the music's beat, fading before the next (0 without music)
 uniform float uFoliage,uStrand,uStrandLen,uAccentAmt,uForestAccAmt,uBareForest,uFlowers,uLitter,uRays,uPetals,uLeaves,uMtnSnow,uSnowCover,uFireflies,uLights,uSparkle;
 uniform vec2 uSunPos, uMoonPos;
 uniform vec2 uSunDir;     // screen direction toward the sun (y down)

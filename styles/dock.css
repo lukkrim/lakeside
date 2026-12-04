@@ -1,5 +1,5 @@
 /* The control panel and its segmented buttons. */
-#dock{position:fixed;right:18px;bottom:18px;width:404px;max-width:calc(100vw - 28px);
+#dock{position:fixed;right:calc(18px + var(--sa-r));bottom:calc(18px + var(--sa-b));width:404px;max-width:calc(100vw - 28px - var(--sa-l) - var(--sa-r));
   background:var(--panel);backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25);
   border:1px solid var(--line);border-radius:16px;box-shadow:0 30px 70px -24px rgba(0,0,0,.75);
   transition:opacity .45s ease,transform .45s ease;z-index:5}
@@ -15,7 +15,7 @@
 #dock-body{display:grid;gap:9px;padding:2px 14px 13px;overflow:hidden;transition:max-height .45s ease,opacity .3s ease,padding .45s ease;max-height:420px}
 #dock.collapsed #dock-body{max-height:0;opacity:0;padding-top:0;padding-bottom:0}
 .group{display:grid;grid-template-columns:62px 1fr;align-items:center;gap:8px}
-.lbl{font-size:9.5px;text-transform:uppercase;letter-spacing:.16em;color:var(--faint)}
+.lbl{font-size:10.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--faint)}
 .seg{display:flex;flex-wrap:wrap;gap:2px}
 .seg-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .pipe{width:1px;height:14px;background:var(--line)}
@@ -28,7 +28,7 @@
 input.vol{-webkit-appearance:none;appearance:none;width:78px;height:2px;background:rgba(255,255,255,.16);border-radius:2px;outline:none;margin-left:auto}
 input.vol::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;border-radius:50%;background:var(--fg);cursor:pointer;border:0}
 input.vol::-moz-range-thumb{width:11px;height:11px;border-radius:50%;background:var(--fg);cursor:pointer;border:0}
-kbd{font-family:inherit;font-size:9.5px;padding:1px 4px;border:1px solid var(--line);border-radius:4px;color:var(--dim)}
+kbd{font-family:inherit;font-size:10px;padding:1px 4px;border:1px solid var(--line);border-radius:4px;color:var(--dim)}
 
 /* fades out when idle, unless hovered or focused */
 body.idle #dock:not(:hover):not(:focus-within){opacity:0;transform:translateY(8px);pointer-events:none}
@@ -129,7 +129,7 @@ body.idle #dock:not(:hover):not(:focus-within) .sun-card{pointer-events:none}
 
 /* on/off switch */
 .switch{all:unset;box-sizing:border-box;justify-self:end;display:flex;align-items:center;gap:10px;cursor:pointer;padding:4px 0 4px 8px;border-radius:999px;
-  font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);transition:color .2s}
+  font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);transition:color .2s}
 .sw-state{min-width:22px;text-align:right}
 .sw-track{position:relative;width:34px;height:18px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--line);
   transition:background .22s,border-color .22s,box-shadow .22s}
@@ -151,7 +151,7 @@ body.idle #dock:not(:hover):not(:focus-within) .sun-card{pointer-events:none}
 /* the panel uses the same rows: a narrow name column and a wide picker */
 #dock .opts{gap:0}
 #dock .opt{grid-template-columns:58px 1fr;gap:10px;min-height:36px}
-#dock .opt-name{font-size:9.5px;text-transform:uppercase;letter-spacing:.16em;color:var(--faint)}
+#dock .opt-name{font-size:10.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--faint)}
 #dock .opt:hover .opt-name,#dock .opt:focus-within .opt-name{color:var(--fg)}
 #dock .pick{height:30px}
 .opt-sub{padding:2px 0 8px 72px}
@@ -162,14 +162,14 @@ body.idle #dock:not(:hover):not(:focus-within) .sun-card{pointer-events:none}
 .place-line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 #place-name{color:var(--fg)}
 .place-line .link{margin-top:0}
-.place-note{margin:0;font-size:10px;line-height:1.55;color:var(--faint)}
+.place-note{margin:0;font-size:10.5px;line-height:1.55;color:var(--faint)}
 .place-note a{color:var(--dim);text-underline-offset:2px}
 .place-note a:hover{color:var(--fg)}
 
 /* settings tabs, game-menu style: Q ‹ display · sound · place · help › E */
 .tabs{display:flex;align-items:center;gap:2px;margin:0 -16px 4px;padding:0 12px;border-bottom:1px solid var(--line)}
 .tab{all:unset;box-sizing:border-box;flex:1;text-align:center;cursor:pointer;position:relative;padding:10px 4px 11px;
-  font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--faint);transition:color .2s}
+  font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);transition:color .2s}
 .tab:hover{color:var(--fg)}
 .tab::after{content:'';position:absolute;left:28%;right:28%;bottom:-1px;height:2px;border-radius:2px;background:var(--accent);
   box-shadow:0 0 8px var(--accent);opacity:0;transform:scaleX(.3);transition:opacity .2s,transform .25s}
@@ -177,7 +177,7 @@ body.idle #dock:not(:hover):not(:focus-within) .sun-card{pointer-events:none}
 .tab[aria-selected="true"]::after{opacity:1;transform:none}
 .tab:focus-visible{outline:none;color:var(--fg)}
 .tab:focus-visible::after{opacity:1;transform:none;left:12%;right:12%}
-.tab-key{flex:none;font-size:9px;opacity:.7}
+.tab-key{flex:none;font-size:10px;opacity:.8}
 /* all panes share one grid cell, so the sheet keeps the tallest tab's height and doesn't jump */
 .panes{display:grid}
 .pane{grid-area:1/1;align-content:start;opacity:0;visibility:hidden;transition:opacity .18s ease}

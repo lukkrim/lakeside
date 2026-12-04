@@ -48,10 +48,21 @@ export function buf(kind, sec) {
 export function createContext() {
   A.ac = new (window.AudioContext || window.webkitAudioContext)();
   A.master = gain(masterLevel());
+  // a gentle compressor glues everything together; the limiter after it is a safety net that
+  // catches the rare peak (a close thunderclap over heavy rain and the music) before it clips
   const comp = A.ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3;
-  chain(A.master, comp, A.ac.destination);
+  const lim = A.N.limiter = A.ac.createDynamicsCompressor();
+  const T = -2, R = 20;
+  lim.threshold.value = T; lim.knee.value = 0; lim.ratio.value = R; lim.attack.value = 0.002; lim.release.value = 0.12;
+  // Web Audio's compressor always adds "makeup" gain (1 / its gain at full scale, to the power
+  // 0.6), which would push the peaks back up. Trim it off again so the ceiling stays near T dB.
+  const makeupDb = -0.6 * (T + (0 - T) / R);
+  A.N.out = gain(Math.pow(10, -makeupDb / 20));
+  chain(A.master, comp, lim, A.N.out, A.ac.destination);
   A.ambBus = gain(ambLevel()); A.ambBus.connect(A.master);
-  // the music's tone control (each theme sets how bright it is)
-  A.musicBus = gain(0); A.N.tone = biq('lowpass', 2300, 0.4); chain(A.musicBus, A.N.tone, A.master);
+  // the music: duck dips it under thunder, tone is its brightness (the theme, the song's section
+  // and the weather all set it)
+  A.musicBus = gain(0); A.N.duck = gain(1); A.N.tone = biq('lowpass', 2300, 0.4);
+  chain(A.musicBus, A.N.duck, A.N.tone, A.master);
   A.N.white = buf('white', 3); A.N.brown = buf('brown', 4);
 }

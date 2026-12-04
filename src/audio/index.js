@@ -4,7 +4,7 @@
 // key (unless they've allowed autoplay for the site). So we create the audio graph on load and
 // ask to start; if the browser says "not yet", it stays paused and resumes on the first gesture.
 import { A, st, set, createContext, masterLevel, ambLevel } from './context.js';
-import { setupMusic, syncMusic, currentChord, setVibe } from './music.js';
+import { setupMusic, syncMusic, currentChord, setVibe, duckFor, beatPulse } from './music.js';
 import { setupAmbience, updateAmbience, thunder } from './ambience.js';
 
 const listeners = [];
@@ -40,5 +40,7 @@ export const Sound = {
   // which scene's sounds to play: 'lake' or 'window'
   setRoom(r) { st.room = r; },
   update: updateAmbience,
-  thunder,
+  // thunder (when it's heard) dips the music under it
+  thunder(delay, strength) { if (thunder(delay, strength)) duckFor(delay, strength); },
+  beatPulse,
 };

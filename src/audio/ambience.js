@@ -4,6 +4,7 @@
 // its own sounds.js (scenes/lake/sounds.js, scenes/window/sounds.js) and registers it with
 // registerSounds(); only the showing scene's sounds play.
 import { A, st, gain, biq, osc, loop, chain, set, ambOn } from './context.js';
+import { setMood } from './music.js';
 
 // id -> { setup(), update(P, dt, showing), outdoor }  (outdoor: how loud wind/rumble are, 0..1)
 const scenes = new Map();
@@ -31,16 +32,19 @@ export function updateAmbience(P, dt) {
     const out = scenes.get(st.room)?.outdoor ?? 1;
     set(N.rumble.gain, (P.rain * 0.12 + P.storm * 0.22) * (0.5 + 0.5 * out));
     set(N.wind.gain, (0.02 + P.wind * 0.09 + P.storm * 0.05) * out);
+    setMood(P, st.ambHeld); // the music follows the weather and time of day too (not for a photo)
   }
   for (const [id, s] of scenes) s.update(P, dt, id === st.room, slow);
 }
 
+// Returns whether it played (it doesn't with ambience off).
 export function thunder(delay, strength) {
-  if (!A.ac || !ambOn()) return;
+  if (!A.ac || !ambOn()) return false;
   const t = A.ac.currentTime + delay;
   const s = A.ac.createBufferSource(); s.buffer = A.N.brown;
   const lp = biq('lowpass', 420); lp.frequency.setValueAtTime(420, t); lp.frequency.exponentialRampToValueAtTime(90, t + 3);
   const g = A.ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.9 * strength, t + 0.08);
   g.gain.exponentialRampToValueAtTime(0.001, t + 4.2);
   chain(s, lp, g, A.ambBus); s.start(t, Math.random()); s.stop(t + 4.5);
+  return true;
 }

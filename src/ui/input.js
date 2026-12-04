@@ -10,7 +10,8 @@ import { $ } from './dom.js';
 import { toggleSettings, closeSettings, settingsOpen } from './settings-sheet.js';
 import { toggleGallery, closeGallery, galleryOpen } from './gallery.js';
 import { bindFraming } from '../scenes/photo/gestures.js';
-import { isPhoto, current } from '../scenes/index.js';
+import { isPhoto, current, onScene } from '../scenes/index.js';
+import { store } from '../core/storage.js';
 import { clockT } from '../state/params.js';
 import { toast } from './hud.js';
 import { PHOTO_OFF } from './dock.js';
@@ -77,6 +78,23 @@ function onKey(e) {
   else if (k === 'v') cycle('vibe');
 }
 
+// The first time someone sees a built-in scene, say what they can tap (once per scene, and
+// not if they've already found it). Waits until the "click to start the music" hint has gone.
+let tipT = null;
+const tipKey = () => 'tip:' + current().id;
+function tipSeen() { clearTimeout(tipT); if (current().tip) store.set(tipKey(), true); }
+function sceneTip() {
+  clearTimeout(tipT);
+  const s = current();
+  if (!s.tip || store.get(tipKey(), false)) return;
+  tipT = setTimeout(function show() {
+    if (current() !== s || store.get(tipKey(), false)) return;
+    if (!document.body.classList.contains('audio-on') || settingsOpen() || galleryOpen()) { tipT = setTimeout(show, 3000); return; }
+    store.set(tipKey(), true);
+    toast(matchMedia('(pointer: coarse)').matches ? s.tip.replace('click', 'tap') : s.tip, 5200);
+  }, 6000);
+}
+
 export function bindInput() {
   ['pointermove', 'pointerdown', 'keydown', 'touchstart'].forEach(e => window.addEventListener(e, wake, { passive: true }));
   // capture phase so it runs before any button handler; these are the events browsers accept
@@ -87,8 +105,15 @@ export function bindInput() {
   // tap the scene: the scene decides (push the swing, the lamp, the cat, the glass...);
   // photos are framed by dragging instead (scenes/photo/gestures.js)
   canvas.addEventListener('pointerdown', e => {
-    current().tap?.(e.clientX / window.innerHeight, e.clientY / window.innerHeight, clockT);
+    if (current().tap?.(e.clientX / window.innerHeight, e.clientY / window.innerHeight, clockT)) tipSeen();
   });
+  // a hand over things that do something when tapped (scenes without hover() take a tap anywhere)
+  canvas.addEventListener('pointermove', e => {
+    const h = current().hover;
+    document.body.classList.toggle('no-tap', !!h && !h(e.clientX / window.innerHeight, e.clientY / window.innerHeight));
+  });
+  onScene(what => { if (what === 'scene') { document.body.classList.remove('no-tap'); sceneTip(); } });
+  sceneTip();
   bindFraming();
   let resizeT = null;
   window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(resize, 160); });

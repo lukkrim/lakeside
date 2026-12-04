@@ -489,7 +489,7 @@ void main(){
       float sp=.045, bi=floor((q.x-x0)/sp);
       float bx=x0+(bi+.5)*sp, bys=rodY+.012+.04*sin((bx-x0)/(x1-x0)*3.1416)+.008;
       float d=length(q-vec2(bx,bys));
-      float bl=.65+.35*sin(uT*1.3+bi*1.9); int m=int(mod(bi,4.));
+      float bl=(.65+.35*sin(uT*1.3+bi*1.9))*(1.+.4*uBeat); int m=int(mod(bi,4.));
       vec3 bc= m==0?vec3(1.,.78,.45): m==1?vec3(1.,.62,.36): m==2?vec3(1.,.9,.72):vec3(1.,.62,.56);
       float bm=smoothstep(.0065,.003,d);
       col=mix(col, bc*1.3, uLights*bl*bm);

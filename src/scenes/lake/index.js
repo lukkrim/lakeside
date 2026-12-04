@@ -1,7 +1,7 @@
 // The lakeside: a rope swing under an old tree over a lake, forest and mountains behind.
 //   bake.js     builds the tree, limbs, vines, swing anchors and fairy lights (on resize)
 //   swing.js    swing physics and bird flocks
-//   sounds.js   rain on the water, lapping, crickets, birds, the swing's creak
+//   sounds.js   rain on the water, lapping, crickets, birds, the swing's creak and push
 //   music.js    its theme music: cozy, wistful, dreamy (electric piano, lazy swing)
 //   shaders/    the scene pass (frag.js joins the pieces)
 import { gl, program, tex } from '../../render/gl.js';
@@ -37,6 +37,7 @@ export default {
   step(dt, t) { stepSwing(dt, t); stepBirds(dt); },
   tap(x) { pushSwing(x / G.R); return true; },
   space() { pushSwing(0); },
+  tip: 'click anywhere to push the swing',   // (the whole scene pushes it, so no hover())
   draw(t) {
     const p = prog, sw = G.swing;
     begin(p);
