@@ -23,7 +23,7 @@
 //   drums   'swing' (lazy hip-hop kit), 'brush' (brushes and a soft kick) or 'sparse' (kick + rim)
 //   leadVoice 'rhodes' or 'bell' (little music-box notes), played now and then through tape delay
 //   tone    how bright the music is (low-pass, Hz); crackle: vinyl noise level
-import { A, st, gain, biq, osc, loop, chain, set, buf } from './context.js';
+import { A, st, gain, biq, osc, loop, chain, set, buf, musicLevel } from './context.js';
 import { rng } from '../core/utils.js';
 
 // All registered themes by id, and the default one (the lakeside's first).
@@ -57,7 +57,7 @@ function applyTheme(v) {
   if (A.ac) {
     if (delayNode) delayNode.delayTime.setTargetAtTime(SPB * 0.75, A.ac.currentTime, 0.1);
     if (A.N.tone) A.N.tone.frequency.setTargetAtTime(v.tone, A.ac.currentTime, 0.8);
-    if (A.N.crackle) set(A.N.crackle.gain, st.music ? v.crackle : 0, 0.8);
+    if (A.N.crackle) set(A.N.crackle.gain, v.crackle * musicLevel(), 0.8);
   }
 }
 
@@ -69,6 +69,8 @@ export function setupMusic() {
   const fb = gain(0.36), dlp = biq('lowpass', 1700);
   chain(delayIn, dl, dlp, fb, dl); chain(dlp, gain(0.55), A.musicBus);
   N.wow = gain(7); chain(osc(0.55), N.wow);
+  // the tab was hidden: fill the longer schedule now rather than at the next (slowed) tick
+  document.addEventListener('visibilitychange', () => { if (timer) tick(); });
   if (!cur) { const first = THEMES.values().next().value; if (first) applyTheme(Object.assign({}, DEF, first)); }
   else applyTheme(cur);
 }
@@ -313,29 +315,36 @@ function playStep(k, time) {
     lead(melodyNote((Math.random() * cur.scale.length) | 0, ch, k), t, SPB * (0.4 + Math.random()));
   }
 }
-// Schedules slightly ahead of the audio clock so timing stays tight. Each bar line moves the
-// song along (and sets that section's tone); a requested theme change lands on a bar line and
-// starts its song from the top.
+// Schedules ahead of the audio clock so timing stays tight. Each bar line moves the song along
+// (and sets that section's tone); a requested theme change lands on a bar line and starts its
+// song from the top.
+//
+// Lofi often plays in a background tab, where browsers run timers as little as once a second.
+// So while the page is hidden it schedules 1.5 s ahead instead of 0.16 s. If the timer was held
+// up for longer than that anyway, the steps it missed are skipped (the song keeps its place)
+// rather than all played at once.
+const AHEAD = 0.16, AHEAD_HIDDEN = 1.5;
 function tick() {
-  while (nextT < A.ac.currentTime + 0.16) {
+  const now = A.ac.currentTime, until = now + (document.hidden ? AHEAD_HIDDEN : AHEAD);
+  while (nextT < until) {
     if (step % 16 === 0) {
       if (pending) applyTheme(pending);
       else if (step > 0) {
         bar++;
         if (bar % SONG_BARS === 0) { pass++; motifs = makeMotifs(cur, pass); }
       }
-      if (cur && A.N.tone) A.N.tone.frequency.setTargetAtTime(cur.tone * where(bar).tone, nextT, 1.4);
+      if (cur && A.N.tone) A.N.tone.frequency.setTargetAtTime(cur.tone * where(bar).tone, Math.max(nextT, now), 1.4);
       step = 0;
     }
-    if (cur) playStep(step, nextT);
+    if (cur && nextT >= now) playStep(step, nextT);
     nextT += ST; step++;
   }
 }
 
-export function syncMusic() {
+export function syncMusic(tc = 0.4) {
   if (!A.ac) return;
-  set(A.musicBus.gain, st.music ? 0.95 : 0, 0.4);
-  set(A.N.crackle.gain, st.music ? (cur ? cur.crackle : 0.06) : 0, 0.4);
+  set(A.musicBus.gain, 0.95 * musicLevel(), tc);
+  set(A.N.crackle.gain, (cur ? cur.crackle : 0.06) * musicLevel(), tc);
   if (st.music && !timer) { nextT = A.ac.currentTime + 0.08; timer = setInterval(tick, 25); }
   if (!st.music && timer) { setTimeout(() => { if (!st.music) { clearInterval(timer); timer = null; } }, 1500); }
 }

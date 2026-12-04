@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles/base.css?v=7f9d21f210">
 <link rel="stylesheet" href="styles/hud.css?v=1b83ad53a5">
-<link rel="stylesheet" href="styles/dock.css?v=17c44f2618">
+<link rel="stylesheet" href="styles/dock.css?v=2f1eb92657">
 <link rel="stylesheet" href="styles/gallery.css?v=2d9f7a5157">
 <link rel="stylesheet" href="styles/responsive.css?v=e8632b0797">
 <!-- stamp:start -->
@@ -18,13 +18,13 @@
 {
  "imports": {
   "./src/audio/ambience.js": "./src/audio/ambience.js?v=589d4ffe70",
-  "./src/audio/context.js": "./src/audio/context.js?v=ebd3f8718e",
-  "./src/audio/index.js": "./src/audio/index.js?v=0f80f0a03c",
-  "./src/audio/music.js": "./src/audio/music.js?v=8638ec6f8e",
+  "./src/audio/context.js": "./src/audio/context.js?v=06490b703c",
+  "./src/audio/index.js": "./src/audio/index.js?v=d068871b9e",
+  "./src/audio/music.js": "./src/audio/music.js?v=cb4f0f0b69",
   "./src/config/presets.js": "./src/config/presets.js?v=2c8c36aa79",
   "./src/core/storage.js": "./src/core/storage.js?v=e0fa3b311e",
   "./src/core/utils.js": "./src/core/utils.js?v=3016988906",
-  "./src/main.js": "./src/main.js?v=bc3d21191d",
+  "./src/main.js": "./src/main.js?v=e96e368fca",
   "./src/render/atlas.js": "./src/render/atlas.js?v=a3f9c94364",
   "./src/render/gl.js": "./src/render/gl.js?v=b0879c7eb7",
   "./src/render/pass.js": "./src/render/pass.js?v=f14696604f",
@@ -65,18 +65,18 @@
   "./src/scenes/window/sounds.js": "./src/scenes/window/sounds.js?v=23f13120bd",
   "./src/state/grid.js": "./src/state/grid.js?v=0e55dbfe4c",
   "./src/state/params.js": "./src/state/params.js?v=ffa83bb5f1",
-  "./src/state/settings.js": "./src/state/settings.js?v=64a5eb40c9",
+  "./src/state/settings.js": "./src/state/settings.js?v=1e4292aab5",
   "./src/ui/autoplay-tip.js": "./src/ui/autoplay-tip.js?v=cfbd2a8d15",
-  "./src/ui/dock.js": "./src/ui/dock.js?v=2f7c948984",
+  "./src/ui/dock.js": "./src/ui/dock.js?v=06c06991c6",
   "./src/ui/dom.js": "./src/ui/dom.js?v=7eee12bfba",
   "./src/ui/gallery.js": "./src/ui/gallery.js?v=4144f8e5a6",
-  "./src/ui/hud.js": "./src/ui/hud.js?v=e51c7124c6",
+  "./src/ui/hud.js": "./src/ui/hud.js?v=3e93be0f59",
   "./src/ui/input.js": "./src/ui/input.js?v=9ba4a3923b",
-  "./src/ui/pickers.js": "./src/ui/pickers.js?v=1a234a6036",
+  "./src/ui/pickers.js": "./src/ui/pickers.js?v=1f8f3b70be",
   "./src/ui/settings-sheet.js": "./src/ui/settings-sheet.js?v=e1bcc1a465",
   "./src/ui/sun-panel.js": "./src/ui/sun-panel.js?v=50b84d8552",
   "./src/ui/time-format.js": "./src/ui/time-format.js?v=9f51d61253",
-  "./src/world/lightning.js": "./src/world/lightning.js?v=356b75c58f",
+  "./src/world/lightning.js": "./src/world/lightning.js?v=9da5a841cf",
   "./src/world/place.js": "./src/world/place.js?v=21f75b61b1",
   "./src/world/season.js": "./src/world/season.js?v=9ae30e9570",
   "./src/world/sun.js": "./src/world/sun.js?v=716ef50e7b",
@@ -175,6 +175,10 @@
         <div class="opt"><span class="opt-name" id="o-lights">fairy lights</span>
           <button type="button" class="switch" data-toggle="lights" aria-labelledby="o-lights" title="String of lights on the branch; they glow at dawn, dusk and night"></button></div>
         <div class="opt"><span class="opt-name" id="o-clock">clock</span><div class="pick" data-key="clock" aria-labelledby="o-clock"></div></div>
+        <div class="opt"><span class="opt-name" id="o-calm">reduce flashing</span>
+          <button type="button" class="switch" data-toggle="calm" aria-labelledby="o-calm" title="Lightning brightens the sky softly instead of flashing"></button></div>
+        <div class="opt"><span class="opt-name" id="o-saver">battery saver</span>
+          <button type="button" class="switch" data-toggle="saver" aria-labelledby="o-saver" title="Draw 30 frames a second while the panel is hidden. Everything here moves slowly, so it looks the same and uses about half the power"></button></div>
         <div class="opt"><span class="opt-name" id="o-fps">fps counter</span>
           <button type="button" class="switch" data-toggle="fps" aria-labelledby="o-fps" title="Show frames per second next to the clock"></button></div>
       </div>
@@ -183,7 +187,11 @@
         <div class="opt"><span class="opt-name" id="o-music">music</span><button type="button" class="switch" data-toggle="music" aria-labelledby="o-music"></button></div>
         <div class="opt"><span class="opt-name" id="o-amb">ambience</span><button type="button" class="switch" data-toggle="amb" aria-labelledby="o-amb" title="Water, wind, birds and weather"></button></div>
         <div class="opt"><span class="opt-name" id="o-vol">volume</span>
-          <div class="vol-box"><input id="vol" type="range" min="0" max="1" step="0.01" aria-labelledby="o-vol"><span id="vol-val" aria-hidden="true"></span></div></div>
+          <div class="vol-box"><input id="vol" class="vol" type="range" min="0" max="1" step="0.01" aria-labelledby="o-vol"><span class="vol-val" aria-hidden="true"></span></div></div>
+        <div class="opt"><span class="opt-name" id="o-vol-music">music level</span>
+          <div class="vol-box"><input id="vol-music" class="vol" type="range" min="0" max="1" step="0.01" aria-labelledby="o-vol-music"><span class="vol-val" aria-hidden="true"></span></div></div>
+        <div class="opt"><span class="opt-name" id="o-vol-amb">ambience level</span>
+          <div class="vol-box"><input id="vol-amb" class="vol" type="range" min="0" max="1" step="0.01" aria-labelledby="o-vol-amb"><span class="vol-val" aria-hidden="true"></span></div></div>
       </div>
 
       <div class="pane" role="tabpanel" id="pane-place" aria-labelledby="tab-place">
@@ -236,6 +244,6 @@
 <div id="toast" class="hud" role="status"></div>
 <div id="nogl" hidden>This scene needs WebGL2. Try a recent Chrome, Safari, Firefox or Edge.</div>
 
-<script type="module" src="src/main.js?v=bc3d21191d"></script>
+<script type="module" src="src/main.js?v=e96e368fca"></script>
 </body>
 </html>

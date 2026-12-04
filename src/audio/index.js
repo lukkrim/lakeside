@@ -3,7 +3,7 @@
 // Autoplay: browsers only let a page make sound after the visitor clicks, taps or presses a
 // key (unless they've allowed autoplay for the site). So we create the audio graph on load and
 // ask to start; if the browser says "not yet", it stays paused and resumes on the first gesture.
-import { A, st, set, createContext, masterLevel, ambOn } from './context.js';
+import { A, st, set, createContext, masterLevel, ambLevel } from './context.js';
 import { setupMusic, syncMusic, currentChord, setVibe } from './music.js';
 import { setupAmbience, updateAmbience, thunder } from './ambience.js';
 
@@ -28,10 +28,13 @@ export const Sound = {
   onChange(cb) { listeners.push(cb); },
   setMusic(on) { st.music = on; syncMusic(); },
   setVibe,
-  setAmb(on) { st.amb = on; if (A.ac) set(A.ambBus.gain, ambOn() ? 1 : 0, 0.3); },
-  // Nature sounds belong to the lake: a photo holds them off (the switch itself is unchanged).
-  holdAmb(held) { st.ambHeld = held; if (A.ac) set(A.ambBus.gain, ambOn() ? 1 : 0, 0.4); },
+  setAmb(on) { st.amb = on; if (A.ac) set(A.ambBus.gain, ambLevel(), 0.3); },
+  // Nature sounds belong to the built-in scenes: a photo holds them off (the switch itself is unchanged).
+  holdAmb(held) { st.ambHeld = held; if (A.ac) set(A.ambBus.gain, ambLevel(), 0.4); },
+  // the sliders (0..1, as the slider shows them; context.js turns them into gain)
   setVol(v) { st.vol = v; if (A.ac) set(A.master.gain, masterLevel(), 0.08); },
+  setMusicVol(v) { st.musicVol = v; syncMusic(0.08); },
+  setAmbVol(v) { st.ambVol = v; if (A.ac) set(A.ambBus.gain, ambLevel(), 0.08); },
   // Mute everything without touching the music/ambience switches, so unmuting restores them.
   setMuted(m) { st.muted = m; if (A.ac) set(A.master.gain, masterLevel(), 0.08); },
   // which scene's sounds to play: 'lake' or 'window'

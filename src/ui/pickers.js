@@ -74,16 +74,19 @@ export function buildPickers(choose, toggle, labeler, blocked) {
     c?.focus({ preventScroll: true });
   }));
 
-  const vol = $('vol');
-  const paintVol = () => { vol.style.setProperty('--v', `${Math.round(vol.value * 100)}%`); $('vol-val').textContent = Math.round(vol.value * 100); };
-  vol.addEventListener('input', paintVol); paintVol();
-  // ←/→ in steps of 5%, not the range's 1%
-  vol.addEventListener('keydown', e => {
-    const d = e.key === 'ArrowRight' ? 0.05 : e.key === 'ArrowLeft' ? -0.05 : 0;
-    if (!d) return;
-    e.preventDefault();
-    vol.value = Math.min(1, Math.max(0, Math.round((+vol.value + d) * 20) / 20));
-    vol.dispatchEvent(new Event('input', { bubbles: true }));
+  // volume sliders: filled up to the knob, with the number beside them
+  document.querySelectorAll('input.vol').forEach(vol => {
+    const out = vol.parentElement.querySelector('.vol-val');
+    const paint = () => { vol.style.setProperty('--v', `${Math.round(vol.value * 100)}%`); out.textContent = Math.round(vol.value * 100); };
+    vol.addEventListener('input', paint); paint();
+    // ←/→ in steps of 5%, not the range's 1%
+    vol.addEventListener('keydown', e => {
+      const d = e.key === 'ArrowRight' ? 0.05 : e.key === 'ArrowLeft' ? -0.05 : 0;
+      if (!d) return;
+      e.preventDefault();
+      vol.value = Math.min(1, Math.max(0, Math.round((+vol.value + d) * 20) / 20));
+      vol.dispatchEvent(new Event('input', { bubbles: true }));
+    });
   });
 
   // ↑/↓ move between rows (in the panel and in Settings), wrapping around

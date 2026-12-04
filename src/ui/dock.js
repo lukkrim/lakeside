@@ -41,8 +41,14 @@ export function buildDock() {
     store.set('collapsed', dock().classList.contains('collapsed'));
   });
   if (store.get('collapsed', window.innerWidth < 620)) { dock().classList.add('collapsed'); $('dock-head').setAttribute('aria-expanded', 'false'); }
-  const vol = $('vol'); vol.value = store.get('vol', 0.6); Sound.setVol(+vol.value);
-  vol.addEventListener('input', () => { Sound.setVol(+vol.value); store.set('vol', +vol.value); });
+  // the volume sliders. ('vol' was saved before the slider had a curve; its square root keeps
+  // a returning visitor's loudness the same.)
+  const oldVol = store.get('vol', null);
+  if (store.get('volume', null) == null && typeof oldVol === 'number') store.set('volume', Math.round(Math.sqrt(oldVol) * 100) / 100);
+  for (const [id, key, set, d] of [['vol', 'volume', 'setVol', 0.75], ['vol-music', 'musicVol', 'setMusicVol', 1], ['vol-amb', 'ambVol', 'setAmbVol', 1]]) {
+    const el = $(id); el.value = store.get(key, d); Sound[set](+el.value);
+    el.addEventListener('input', () => { Sound[set](+el.value); store.set(key, +el.value); });
+  }
   Sound.state.music = store.get('music', true); Sound.state.amb = store.get('amb', true); Sound.state.muted = store.get('muted', false);
   $('mute-btn').addEventListener('click', () => toggle('mute'));
   buildPickers(choose, toggle, pickLabel, key => { if (LAKE_ONLY.includes(key)) toast(PHOTO_OFF, 3600); });
@@ -99,7 +105,7 @@ export function toggle(name) {
     return;
   }
   if (name === 'lights') { ui.lights = !ui.lights; keepLook(); }
-  if (name === 'fps') { ui.fps = !ui.fps; store.set('fps', ui.fps); }
+  if (name === 'fps' || name === 'calm' || name === 'saver') { ui[name] = !ui[name]; store.set(name, ui[name]); }
   if (name === 'music') { Sound.start(); Sound.setMusic(!Sound.state.music); store.set('music', Sound.state.music); }
   if (name === 'amb') { Sound.start(); Sound.setAmb(!Sound.state.amb); store.set('amb', Sound.state.amb); }
   if (name === 'mute') { Sound.setMuted(!Sound.state.muted); store.set('muted', Sound.state.muted); if (!Sound.state.muted) Sound.start(); }
@@ -110,7 +116,7 @@ export let lastSeasonShown = '';
 export function refresh() {
   const photo = isPhoto();
   // fairy lights and ambience read "off" on a photo, without changing the visitor's choice
-  const tg = { music: Sound.state.music, amb: Sound.state.amb && !photo, lights: ui.lights && !photo, fps: ui.fps };
+  const tg = { music: Sound.state.music, amb: Sound.state.amb && !photo, lights: ui.lights && !photo, fps: ui.fps, calm: ui.calm, saver: ui.saver };
   Sound.holdAmb(photo);
   Sound.setRoom(sceneKind());
   $('c-fps').hidden = !ui.fps;

@@ -18,6 +18,15 @@ playing). Photos stay in your browser (IndexedDB) and are never uploaded. Drag t
 scroll or pinch to zoom, double-click to reset; "frame" switches between filling the screen and
 showing the whole photo.
 
+Settings (gear, or `,`) also has:
+
+- **volume, music level, ambience level**: the sliders follow a curve, so each step sounds
+  about as big as the last. The music keeps playing smoothly in a background tab.
+- **reduce flashing**: lightning brightens the sky softly instead of flashing. It starts on if
+  your system asks for reduced motion.
+- **battery saver** (on by default): 30 frames a second once the panel has faded out, since
+  the room is often left open for hours. Any input brings back the full rate.
+
 Live: https://lukkrim.github.io/lakeside/
 
 ## Run it
@@ -52,8 +61,8 @@ and weather (`world/`), and the panel (`ui/`).
 
 Each built-in scene has its own theme music (the vibe picker lists that scene's themes) and
 remembers its own season, weather, time of day, vibe and fairy lights
-(`look:<scene>` in localStorage; photos share one). Style, detail, clock and sound are the same
-everywhere.
+(`look:<scene>` in localStorage; photos share one). Style, detail, clock, flashing, battery
+saver and sound are the same everywhere.
 
 ```
 index.html              page markup (canvas, HUD, control panel, settings, gallery)

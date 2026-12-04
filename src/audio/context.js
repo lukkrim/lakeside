@@ -11,9 +11,15 @@ export const A = {
 };
 
 // User-facing switches (persisted by the dock).
-export const st = { music: true, amb: true, vol: 0.6, muted: false, started: false, ambHeld: false, room: 'lake' }; // ambHeld: a photo is showing; room: which scene's sounds
+// vol, musicVol, ambVol: slider positions 0..1 (overall, music, ambience).
+export const st = { music: true, amb: true, vol: 0.75, musicVol: 1, ambVol: 1, muted: false, started: false, ambHeld: false, room: 'lake' }; // ambHeld: a photo is showing; room: which scene's sounds
 export const ambOn = () => st.amb && !st.ambHeld;
-export const masterLevel = () => (st.muted ? 0 : st.vol);
+// Ears hear loudness on a log scale, so a slider that set the gain directly would do almost all
+// its work in the bottom fifth. Squaring it spreads the change evenly along the slider.
+export const curve = v => v * v;
+export const masterLevel = () => (st.muted ? 0 : curve(st.vol));
+export const musicLevel = () => (st.music ? curve(st.musicVol) : 0);
+export const ambLevel = () => (ambOn() ? curve(st.ambVol) : 0);
 
 export const gain = v => { const g = A.ac.createGain(); g.gain.value = v; return g; };
 export const biq = (type, f, q) => { const b = A.ac.createBiquadFilter(); b.type = type; b.frequency.value = f; if (q != null) b.Q.value = q; return b; };
@@ -44,7 +50,7 @@ export function createContext() {
   A.master = gain(masterLevel());
   const comp = A.ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3;
   chain(A.master, comp, A.ac.destination);
-  A.ambBus = gain(ambOn() ? 1 : 0); A.ambBus.connect(A.master);
+  A.ambBus = gain(ambLevel()); A.ambBus.connect(A.master);
   // the music's tone control (each theme sets how bright it is)
   A.musicBus = gain(0); A.N.tone = biq('lowpass', 2300, 0.4); chain(A.musicBus, A.N.tone, A.master);
   A.N.white = buf('white', 3); A.N.brown = buf('brown', 4);

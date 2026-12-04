@@ -11,7 +11,7 @@ import { isPhoto, current } from '../scenes/index.js';
 export function toast(msg, ms = 2600) { const el = $('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), ms); }
 
 // Sparkles/flakes are estimates from the current weather (the real ones live on the GPU).
-export function updateHud(fps) {
+export function updateHud(fps, saving) {
   const s = activeSeason();
   const photo = isPhoto();
   $('s-season').textContent = photo ? 'your photo' : s;
@@ -26,6 +26,6 @@ export function updateHud(fps) {
   // the clock shows the scene's time: your local time, or the previewed time while scrubbing
   const time = fmtTime(sceneDate());
   $('c-time').textContent = ui.preview == null ? time : `preview ${time}`;
-  if (ui.fps) $('c-fps').textContent = fps + ' fps';
+  if (ui.fps) $('c-fps').textContent = fps + ' fps' + (saving ? ' · saver' : '');
   const ch = Sound.chord; $('np').textContent = ch ? '♪ ' + ch : '';
 }
