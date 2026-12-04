@@ -18,8 +18,12 @@ void main(){
   } else {
     // Pick the glyph whose ink coverage best suits the cell's brightness (never blank), then
     // brighten it by exactly what its thin strokes need so the cell averages what a dot would.
+    // A dot grows with brightness, so a dark cell gives back less of its colour than a bright
+    // one: TARGET follows the same curve (the dot's area as drawn above, plus its faint halo).
+    // A flat target made shadows brighter in ASCII than in dots and flattened the picture.
     const float FILL=.2;            // minimum tinted backdrop behind every glyph
-    const float TARGET=.8;          // average cell brightness, matched to dots mode
+    float dr=.36+.12*sqrt(lum);
+    float TARGET=1.15*3.14159*dr*dr+.1;   // .57 in the darkest cells up to .93 in the brightest
     float want=clamp(lum*1.15, uCov[1], uCov[15]);
     int idx=15;
     for(int i=1;i<16;i++){ if(uCov[i]>=want){ idx=i; break; } }

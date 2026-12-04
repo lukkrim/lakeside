@@ -4,8 +4,11 @@ export default /* glsl */ `
 vec4 swing(vec2 q){
   float th=uSw.w; vec2 dir=vec2(cos(th),-sin(th)), dn=vec2(sin(th),cos(th));
   vec2 c=uSw.xy+dn*uSw.z; vec2 e1=c-dir*uSeat.x, e2=c+dir*uSeat.x;
-  float minX=min(min(uAt.x,uAt.z),min(e1.x,e2.x))-.06, maxX=max(max(uAt.x,uAt.z),max(e1.x,e2.x))+.06;
-  if(q.x<minX||q.x>maxX||q.y<min(uAt.y,uAt.w)-.01||q.y>c.y+.07) return vec4(0.);
+  // skip cells far from the swing: the box around the anchors, both ends of the seat and the
+  // knots that hang under them (wherever the swing is in its arc)
+  vec2 k1=e1+dn*.06, k2=e2+dn*.06;
+  vec2 lo=min(min(uAt.xy,uAt.zw),min(min(e1,e2),min(k1,k2)))-.03, hi=max(max(uAt.xy,uAt.zw),max(max(e1,e2),max(k1,k2)))+.03;
+  if(q.x<lo.x||q.x>hi.x||q.y<lo.y||q.y>hi.y) return vec4(0.);
   vec4 res=vec4(0.);
   float rr=max(.0042,PX*.8), aa=PX*.6;
   for(int k=0;k<2;k++){

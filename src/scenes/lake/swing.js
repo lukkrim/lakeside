@@ -5,12 +5,21 @@ import { Sound } from '../../audio/index.js';
 import { creak, push } from './sounds.js';
 
 export const swingS = { th: 0.02, w: 0, lastSign: 1 };
+const MAX_SWING = 65 * Math.PI / 180;
 export function stepSwing(dt, t) {
   const w0 = 2 * Math.PI / 3.4, c = 0.25;
   const target = (2.2 + P.wind * 10) * Math.PI / 180;
   const F = target * c * w0 * (1 + 0.3 * Math.sin(t * 0.13));
   const n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n;
   for (let i = 0; i < n; i++) { const acc = -w0 * w0 * swingS.th - c * swingS.w + F * Math.sin(w0 * t); swingS.w += acc * h; swingS.th += swingS.w * h; }
+  // A rope swing can only go so high before the ropes go slack, so pushes stop adding height
+  // past about 65 degrees: the swing's energy is capped at what that height takes.
+  const e = swingS.w * swingS.w / 2 + w0 * w0 * (1 - Math.cos(swingS.th)), eMax = w0 * w0 * (1 - Math.cos(MAX_SWING));
+  if (e > eMax) {
+    const pe = w0 * w0 * (1 - Math.cos(Math.min(Math.abs(swingS.th), MAX_SWING)));
+    swingS.w = Math.sign(swingS.w) * Math.sqrt(Math.max(0, 2 * (eMax - pe)));
+    if (Math.abs(swingS.th) > MAX_SWING) swingS.th = Math.sign(swingS.th) * MAX_SWING;
+  }
   const sign = Math.sign(swingS.w);
   if (sign !== swingS.lastSign) { swingS.lastSign = sign; const amp = Math.abs(swingS.th) * 180 / Math.PI; if (amp > 5 && Sound.running) creak(Math.min(1, (amp - 5) / 10)); }
 }
