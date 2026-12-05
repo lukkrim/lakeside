@@ -7,6 +7,8 @@
 // Sizes are in screen units (q = cell / rows), so leaves look the same size at every detail level;
 // finer levels simply draw each leaf with more cells.
 export default /* glsl */ `
+uniform highp sampler2D uWood; // distance to the nearest wood, in screen units (bake.js)
+
 // ---------------------------------------------------------------- foliage helpers
 
 // One layer of leaves on a jittered grid, one leaf per grid cell, p in grid units.
@@ -163,13 +165,20 @@ vec4 nearLayer(ivec2 c, vec2 q){
       // a young clump shows only some of its leaves; near bare, the last leaves thin out one by one
       float fade=smoothstep(0.,.22,uFoliage);
       float fill=(.3+.7*grow)*fade;
+      // Leaves grow on twigs. In a full crown that's hidden, but as the last leaves of autumn
+      // thin out, the ones far from any wood would be left hanging in the air. So late in the
+      // year the crown shrinks back onto the branches: only leaves near wood are kept, and
+      // that reach narrows to a few cells as the tree goes bare (ragged per leaf).
+      float wd=texelFetch(uWood,c,0).r;
+      float reach=mix(.02,.5,smoothstep(.15,.65,uFoliage));
       vec3 col=vec3(0.); float al=0.;
-      if(lf.x>0. && r<1.12 && lf.w<fill){ col=leafColor(lf, light, .6+.4*depth); al=1.; }   // leaves poke past the outline
-      else if(lb.x>0. && ((r<1. && lb.w<fill) || lb.w<coreAmt*1.05*fade)){ col=leafColor(lb, light*(r>1.?.5:.7), .45); al=1.; }
+      bool fOn=wd<reach*(.6+.8*fract(lf.w*7.31)), bOn=wd<reach*(.6+.8*fract(lb.w*7.31));
+      if(lf.x>0. && r<1.12 && lf.w<fill && fOn){ col=leafColor(lf, light, .6+.4*depth); al=1.; }   // leaves poke past the outline
+      else if(lb.x>0. && bOn && ((r<1. && lb.w<fill) || lb.w<coreAmt*1.05*fade)){ col=leafColor(lb, light*(r>1.?.5:.7), .45); al=1.; }
       // dark gaps deep inside; kept to the inner part of each clump (more inside the core),
       // so a clump's outer edge is only leaves and never a smooth round disc
-      else if(r<.58+.32*coreAmt+.12*(vn(q*H*.5)-.5)){ col=uLeafD*(.22+.3*light); al=smoothstep(.45,.95,grow)*fade; }
-      else if(coreAmt>.55){ col=mix(uLeafD,uLeafM,.2)*(.32+.2*vn(q*H*.35)); al=smoothstep(.55,1.,coreAmt)*fade; } // shadowed core
+      else if(r<.58+.32*coreAmt+.12*(vn(q*H*.5)-.5)){ col=uLeafD*(.22+.3*light); al=smoothstep(.45,.95,grow)*fade*step(wd,reach*.8); }
+      else if(coreAmt>.55){ col=mix(uLeafD,uLeafM,.2)*(.32+.2*vn(q*H*.35)); al=smoothstep(.55,1.,coreAmt)*fade*step(wd,reach*.8); } // shadowed core
       if(al>0.){
         res.rgb=mix(res.rgb,col,al); res.a=max(res.a,al);
       }

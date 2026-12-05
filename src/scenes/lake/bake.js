@@ -1,5 +1,6 @@
 // Builds the static scene once per grid size: trunk, limbs, roots, twigs, where leaves can
-// grow, the swing anchors, fairy-light bulbs and the hanging vines. Returns plain float
+// grow (and how far each cell is from wood), the swing anchors, fairy-light bulbs and the
+// hanging vines. Returns plain float
 // arrays that the renderer uploads as textures; geometry the shader needs goes into G.
 import { clamp, lerp, rng, bez } from '../../core/utils.js';
 import { G } from '../../state/grid.js';
@@ -185,5 +186,23 @@ export function bakeScene() {
     }
   });
 
-  return { cell, cell2, col };
+  // how far each cell is from the nearest wood (trunk, limbs, twigs), in screen units, so the
+  // last leaves of autumn can stay on the twigs instead of hanging in the air (tree.glsl.js)
+  const wood = new Float32Array(N), BIG = 1e9, D = Math.SQRT2;
+  for (let i = 0; i < N; i++) wood[i] = cell[i * 4] > 0.3 ? 0 : BIG;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {  // two-pass chamfer distance
+    const i = y * W + x; let d = wood[i];
+    if (x > 0) d = Math.min(d, wood[i - 1] + 1);
+    if (y > 0) { d = Math.min(d, wood[i - W] + 1); if (x > 0) d = Math.min(d, wood[i - W - 1] + D); if (x < W - 1) d = Math.min(d, wood[i - W + 1] + D); }
+    wood[i] = d;
+  }
+  for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--) {
+    const i = y * W + x; let d = wood[i];
+    if (x < W - 1) d = Math.min(d, wood[i + 1] + 1);
+    if (y < H - 1) { d = Math.min(d, wood[i + W] + 1); if (x < W - 1) d = Math.min(d, wood[i + W + 1] + D); if (x > 0) d = Math.min(d, wood[i + W - 1] + D); }
+    wood[i] = d;
+  }
+  for (let i = 0; i < N; i++) wood[i] = Math.min(wood[i], H) / H;
+
+  return { cell, cell2, col, wood };
 }

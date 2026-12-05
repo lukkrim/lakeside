@@ -17,9 +17,10 @@ let prog = null;
 const T = {};                         // the baked tree / vines / lights as float textures
 const birdBuf = new Float32Array(18);
 
-function upload({ cell, cell2, col }) {
+function upload({ cell, cell2, col, wood }) {
   const { W, H } = G;
-  for (const k of ['cell', 'cell2', 'col']) if (T[k]) gl.deleteTexture(T[k]);
+  for (const k of ['cell', 'cell2', 'col', 'wood']) if (T[k]) gl.deleteTexture(T[k]);
+  T.wood = tex(W, H, gl.R32F, gl.RED, gl.FLOAT, gl.NEAREST, wood);
   T.cell = tex(W, H, gl.RGBA32F, gl.RGBA, gl.FLOAT, gl.NEAREST, cell);
   T.cell2 = tex(W, H, gl.RGBA32F, gl.RGBA, gl.FLOAT, gl.NEAREST, cell2);
   T.col = tex(W, 2, gl.RGBA32F, gl.RGBA, gl.FLOAT, gl.NEAREST, col);
@@ -44,6 +45,7 @@ export default {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T.cell); gl.uniform1i(p.u('uCell'), 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, T.cell2); gl.uniform1i(p.u('uCell2'), 1);
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, T.col); gl.uniform1i(p.u('uCol'), 2);
+    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, T.wood); gl.uniform1i(p.u('uWood'), 3);
     shared(p, t);
     gl.uniform4f(p.u('uSw'), sw.pivot[0], sw.pivot[1], sw.L, swingS.th);
     gl.uniform4f(p.u('uAt'), sw.A[0], sw.A[1], sw.B[0], sw.B[1]);
