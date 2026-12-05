@@ -1,11 +1,11 @@
 // The rainy window's theme music: quieter and closer, like a record playing in the room.
 // A soft felt piano instead of the electric piano, brushes instead of the hip-hop kit, a plucked
-// upright bass, little music-box notes on top, a darker tone and a bit more vinyl crackle.
+// upright bass, little music-box notes on top and a darker tone.
 // Each theme is a little song: prog is the main progression (A), B the bridge; audio/music.js
 // arranges them into sections. Chord notes are MIDI numbers (60 = middle C); b is the bass note.
 import { registerThemes } from '../../audio/music.js';
 
-const ROOM = { comp: 'piano', bass: 'upright', leadVoice: 'bell', tone: 1750, crackle: 0.09 };
+const ROOM = { comp: 'piano', bass: 'upright', leadVoice: 'bell', tone: 1750 };
 
 export const THEMES = [
   // a gentle walk down from F: rain on the glass on a grey afternoon
@@ -41,7 +41,7 @@ export const THEMES = [
     ],
     scale: [63, 65, 67, 70, 72, 75, 77, 79] },
   // a little brighter, bossa-ish brushes: a café across the street
-  { ...ROOM, id: 'cafe', name: 'café', desc: 'brighter, a little bossa', drums: 'brush', bpm: 82, swing: 0.12, lead: 0.2, tone: 2100, crackle: 0.07,
+  { ...ROOM, id: 'cafe', name: 'café', desc: 'brighter, a little bossa', drums: 'brush', bpm: 82, swing: 0.12, lead: 0.2, tone: 2100,
     prog: [
       { n: 'Gmaj9', b: 43, c: [54, 57, 59, 62] },
       { n: 'Em9', b: 40, c: [55, 59, 62, 66] },

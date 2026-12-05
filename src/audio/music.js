@@ -22,12 +22,13 @@
 //   bass    'sine' (round, held) or 'upright' (plucked, short)
 //   drums   'swing' (lazy hip-hop kit), 'brush' (brushes and a soft kick) or 'sparse' (kick + rim)
 //   leadVoice 'rhodes' or 'bell' (little music-box notes), played now and then through tape delay
-//   tone    how bright the music is (low-pass, Hz); crackle: vinyl noise level
+//   tone    how bright the music is (low-pass, Hz)
+// (There is no vinyl crackle layer: its constant pops sounded like a buzz on speakers.)
 //
 // The music also follows the scene (setMood): rain softens the drums, night and rain darken the
 // tone, and a thunderclap dips it for a moment (duckFor). beatPulse() says how close the last
 // beat was, from the audio clock, so the fairy lights can glow in time.
-import { A, st, gain, biq, osc, loop, chain, set, buf, musicLevel } from './context.js';
+import { A, st, gain, biq, osc, chain, set, musicLevel } from './context.js';
 import { rng } from '../core/utils.js';
 
 // All registered themes by id, and the default one (the lakeside's first).
@@ -36,7 +37,7 @@ export function registerThemes(list) { for (const t of list) THEMES.set(t.id, t)
 export const themeOf = id => THEMES.get(id);
 
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
-const DEF = { comp: 'rhodes', bass: 'sine', drums: 'swing', leadVoice: 'rhodes', tone: 2300, crackle: 0.06 };
+const DEF = { comp: 'rhodes', bass: 'sine', drums: 'swing', leadVoice: 'rhodes', tone: 2300 };
 
 let cur = null, pending = null;
 let SPB = 60 / 72, ST = SPB / 4;
@@ -63,13 +64,11 @@ function applyTheme(v) {
   if (A.ac) {
     if (delayNode) delayNode.delayTime.setTargetAtTime(SPB * 0.75, A.ac.currentTime, 0.1);
     if (A.N.tone) A.N.tone.frequency.setTargetAtTime(v.tone * mood.tone, A.ac.currentTime, 0.8);
-    if (A.N.crackle) set(A.N.crackle.gain, v.crackle * musicLevel(), 0.8);
   }
 }
 
 export function setupMusic() {
   const N = A.N;
-  N.crackle = gain(0); chain(loop(buf('crackle', 6)), biq('highpass', 900), N.crackle, A.master);
   delayIn = gain(1);
   const dl = delayNode = A.ac.createDelay(2); dl.delayTime.value = SPB * 0.75;
   const fb = gain(0.36), dlp = biq('lowpass', 1700);
@@ -356,7 +355,6 @@ function tick() {
 export function syncMusic(tc = 0.4) {
   if (!A.ac) return;
   set(A.musicBus.gain, 0.95 * musicLevel(), tc);
-  set(A.N.crackle.gain, (cur ? cur.crackle : 0.06) * musicLevel(), tc);
   if (st.music && !timer) { nextT = A.ac.currentTime + 0.08; timer = setInterval(tick, 25); }
   if (!st.music && timer) { setTimeout(() => { if (!st.music) { clearInterval(timer); timer = null; } }, 1500); }
 }

@@ -28,18 +28,14 @@ export const loop = b => { const s = A.ac.createBufferSource(); s.buffer = b; s.
 export const chain = (...n) => { for (let i = 0; i < n.length - 1; i++) n[i].connect(n[i + 1]); return n[n.length - 1]; };
 export const set = (param, v, tc = 0.6) => param.setTargetAtTime(v, A.ac.currentTime, tc);
 
-// Noise buffers: 'white', 'brown' (deep rumble) or 'crackle' (vinyl pops).
+// Noise buffers: 'white' or 'brown' (deep rumble).
 export function buf(kind, sec) {
   const ac = A.ac, len = Math.floor(ac.sampleRate * sec), b = ac.createBuffer(1, len, ac.sampleRate), d = b.getChannelData(0);
   let last = 0;
   for (let i = 0; i < len; i++) {
     const w = Math.random() * 2 - 1;
     if (kind === 'white') d[i] = w;
-    else if (kind === 'brown') { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; }
-    else {
-      d[i] = w * 0.012;
-      if (Math.random() < 0.00045) { const a = (0.3 + Math.random() * 0.7) * (Math.random() < .5 ? -1 : 1); for (let k = 0; k < 40 && i + k < len; k++) d[i + k] += a * Math.exp(-k / 6); }
-    }
+    else { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; }
   }
   return b;
 }
