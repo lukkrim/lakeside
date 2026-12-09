@@ -100,12 +100,12 @@ float catEar(vec3 h, float side, float tw){
   e.xz=rot(e.xz, side*tw);                     // a twitch swivels it back
   return sdCone(e,.026,.025,.003);
 }
-float catLeg(vec3 q, int i, float r0, float r1, float r2){
-  vec3 a=uCatU[i], b=uCatU[i+1], c=uCatU[i+2], d=uCatU[i+3];
+// a leg below its upper joint: the lower leg, the foot, the paw
+float catLower(vec3 q, int i, float r1, float r2){
+  vec3 b=uCatU[i+1], c=uCatU[i+2], d=uCatU[i+3];
   float l=sdRCone(q, b, c, r1, r2*.95);
   l=smin(l, sdRCone(q, c, d, r2*.95, .012), .006);
-  l=smin(l, sdEll(q, d+vec3(0.,.004,.008), vec3(.016,.011,.021)), .008);   // the paw
-  return smin(sdRCone(q, a, b, r0, r1), l, .01);                            // (the upper leg, thick)
+  return smin(l, sdEll(q, d+vec3(0.,.004,.008), vec3(.016,.011,.021)), .008);   // the paw
 }
 float catSDF(vec3 p){
   vec3 q=catLocal(p);
@@ -125,9 +125,14 @@ float catSDF(vec3 p){
   head=smin(head, sdEll(h, vec3(0.,-.016,.043), vec3(.022,.017,.02)), .012);
   head=min(head, min(catEar(h,-1.,uCatU[29].x), catEar(h,1.,uCatU[29].y)));
   c=smin(c, head, .012);
-  // the legs (front: thinner upper arms; back: thick thighs)
-  float legs=min(catLeg(q, 8, .026, .017, .013), catLeg(q, 12, .026, .017, .013));
-  legs=min(legs, min(catLeg(q, 16, .035, .02, .012), catLeg(q, 20, .035, .02, .012)));
+  // the legs. Front: upper arms from the shoulders. Back: the thighs are big muscles that fill
+  // the space under the hips and blend into the haunches (so what shows below the body is the
+  // short lower leg and foot), then the lower legs
+  float arms=min(sdRCone(q, uCatU[8], uCatU[9], .026, .017), sdRCone(q, uCatU[12], uCatU[13], .026, .017));
+  float thighs=min(sdRCone(q, uCatU[16], uCatU[17], .046, .027), sdRCone(q, uCatU[20], uCatU[21], .046, .027));
+  c=smin(c, thighs, .035);
+  float legs=min(min(catLower(q, 8, .017, .013), catLower(q, 12, .017, .013)), arms);
+  legs=min(legs, min(catLower(q, 16, .02, .012), catLower(q, 20, .02, .012)));
   c=smin(c, legs, .02);
   // the tail
   float t=sdRCone(q, uCatU[24], uCatU[25], .015, .013);
@@ -323,7 +328,7 @@ vec3 baseColour(float m){
   if(m==M_FRAME) return vec3(.38,.25,.16);
   if(m==M_DESK) return vec3(.56,.38,.22);
   if(m==M_CURTAIN) return vec3(.52,.13,.1);
-  if(m==M_CAT) return vec3(.17);
+  if(m==M_CAT) return vec3(.6,.38,.2);
   if(m==M_MUG) return vec3(.9,.88,.83);
   if(m==M_BOOK0) return vec3(.2,.32,.5);
   if(m==M_BOOK1) return vec3(.62,.5,.3);

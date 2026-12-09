@@ -5,7 +5,7 @@ behind. Seasons, weather and time of day are selectable; music and ambience are 
 live in the browser.
 
 There's a second scene, the **rainy window**: a cosy desk under a deep window over a city, with
-a cat on the sill watching the rain, a mug of tea, books, a plant, a lamp and a candle. Like the terrace it's
+a ginger tabby on the sill watching the rain, a mug of tea, books, a plant, a lamp and a candle. Like the terrace it's
 a real 3D room drawn by the GPU (the lamp throws a cone of light and soft shadows, a candle
 warms the other side at night, the window's grey daylight or the city's glow fills the rest); the city outside stays painted. It follows the same
 season, weather and time of day (frost on the glass in winter, a street tree that blossoms,

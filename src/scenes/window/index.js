@@ -51,7 +51,7 @@ function uniforms(p, L) {
   gl.uniform1f(p.u('uFov'), FOV); gl.uniform1f(p.u('uFit'), FIT);
   gl.uniform1f(p.u('uLamp'), room.lampLvl);
   gl.uniform3fv(p.u('uCatU'), cat.u); gl.uniform3f(p.u('uCatPos'), ...cat.pos); gl.uniform1f(p.u('uCatYaw'), cat.yaw);
-  gl.uniform1f(p.u('uCatEyes'), cat.eyes);
+  gl.uniform1f(p.u('uCatEyes'), cat.eyes); gl.uniform1f(p.u('uCatCoat'), cat.coat);
   gl.uniform4f(p.u('uCatBox'), ...room.catBox); gl.uniform1f(p.u('uCatFast'), cat.moving);
   gl.uniform3f(p.u('uWinLo'), ...L.lo); gl.uniform3f(p.u('uWinHi'), ...L.hi);
   gl.uniform3f(p.u('uSunL'), ...L.sunL); gl.uniform3f(p.u('uSunC'), ...L.sunC);

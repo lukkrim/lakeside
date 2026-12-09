@@ -18,7 +18,7 @@
 // Everything is in the cat's own space: metres before CAT_S, ground under its body, facing +z.
 
 const PI = Math.PI;
-const LEN = { hum: .085, rad: .092, mc: .03, fem: .1, tib: .108, mt: .06 };   // bone lengths
+const LEN = { hum: .085, rad: .092, mc: .03, fem: .085, tib: .095, mt: .055 };   // bone lengths
 
 // Poses. Paws are given for the right side (+x); the left is a mirror. foot: how far the front
 // and back feet lean from upright (0 = standing on its toes, PI/2 = flat on the ground). bend:
@@ -29,10 +29,10 @@ const LEN = { hum: .085, rad: .092, mc: .03, fem: .1, tib: .108, mt: .06 };   //
 const POSES = {
   sit: {
     rump: [0, .058, -.035], waist: [0, .11, -.005], rib: [0, .155, .025], chest: [0, .192, .05], neck: [0, .225, .065], head: [0, .27, .08],
-    look: [0, 0], pawF: [.025, .012, .085], pawH: [.048, .012, .04], foot: [.12, 1.5], bend: [0, 1.1, .9], tail: [-1.2, 1.2, 1.45, .62], squash: [1.25, .78] },
+    look: [0, 0], pawF: [.025, .012, .085], pawH: [.034, .012, .045], foot: [.12, 1.5], bend: [0, 1.1, .15], tail: [-1.2, 1.2, 1.45, .62], squash: [1.25, .7] },
   stand: {
     rump: [0, .175, -.13], waist: [0, .168, -.04], rib: [0, .163, .05], chest: [0, .168, .11], neck: [0, .2, .15], head: [0, .25, .2],
-    look: [0, -.05], pawF: [.03, .012, .125], pawH: [.033, .012, -.125], foot: [.2, .45], bend: [0, 0, .25], tail: [1.1, -.32, 0, 0], squash: [1.3, 1.25] },
+    look: [0, -.05], pawF: [.03, .012, .12], pawH: [.033, .012, -.112], foot: [.2, .45], bend: [0, 0, .25], tail: [1.1, -.32, 0, 0], squash: [1.3, 1.25] },
   crouch: {
     rump: [0, .115, -.12], waist: [0, .105, -.035], rib: [0, .1, .05], chest: [0, .105, .11], neck: [0, .13, .15], head: [0, .165, .2],
     look: [0, .15], pawF: [.03, .012, .15], pawH: [.033, .012, -.1], foot: [.45, 1], bend: [0, .2, .35], tail: [.15, -.05, 0, 0], squash: [1.3, 1.2] },
@@ -169,6 +169,7 @@ export const cat = {
   look: 0,                  // looking round at you, 0..1
   moving: 0,                // 1 while it's on the move (the light around it catches up faster)
   eyes: 0,                  // its eyes open and showing, 0..1
+  coat: 0,                  // 0 ginger tabby, 1 tuxedo (black and white), 2 silver tabby
 };
 let track = null, tt = 0, lookT = -1, started = false, held = false;
 // walking: how far through the stride cycle, how much of the motion is going forward (vs turning
@@ -233,7 +234,7 @@ export function stepCat(dt, t, P, camPos) {
   if (Math.abs(dy) > 1) dy = 0;                    // (a jump in facing: the trip just started or ended)
   const R = .13, move = Math.abs(dd) + Math.abs(dy) * R;
   if (move > 1e-5) linFrac += (Math.abs(dd) / move - linFrac) * Math.min(1, dt * 8);
-  const STRIDE = .13, DUTY = .62;
+  const STRIDE = .105, DUTY = .62;
   phase += move * DUTY / STRIDE;
   walkW += (s.walk - walkW) * Math.min(1, dt * 6);
   const sd = Math.sign(dd) || 1, sy = Math.sign(dy) || 1;

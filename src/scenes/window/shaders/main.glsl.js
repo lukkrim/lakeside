@@ -16,6 +16,7 @@ uniform highp sampler2D uGA, uGB, uAcc;
 uniform vec4 uWin;            // the window opening on screen: left, top, right, bottom (scene units)
 uniform float uWinter;
 uniform float uCatEyes;       // the cat's eyes: open (awake) 0..1
+uniform float uCatCoat;       // its coat: 0 ginger tabby, 1 tuxedo, 2 silver tabby
 uniform vec3 uTaps[32];       // tapped drops: x, y (scene units), start time
 
 float sdBox(vec2 p, vec2 c, vec2 h){ vec2 d=abs(p-c)-h; return length(max(d,0.))+min(max(d.x,d.y),0.); }
@@ -306,6 +307,36 @@ vec3 glass(vec2 q, vec3 col, vec3 inLight){
   return col;
 }
 
+// ---------------------------------------------------------------- the cat's coat
+// Measured along the cat's spine (so it holds whether it sits, stands or lies): narrow tabby
+// stripes across its back and flanks, a darker line down its spine, stripes on its forehead;
+// paler fur on its chin and muzzle, chest, belly and paws.
+vec3 catCoat(vec3 p){
+  vec3 q=catLocal(p), h=catHead(q);
+  vec3 sp=normalize(uCatU[3]-uCatU[0]), up=normalize(vec3(0.,1.,0.)-sp*sp.y);
+  float along=dot(q-uCatU[0], sp), back=dot(q-uCatU[2], up);   // along the spine; toward its back (+) or belly (-)
+  float fur=.9+.2*h31(floor(p*300.));
+  float st=sst(.35,.8, sin(along*105.+sin(q.x*38.+along*20.)*1.4))*sst(-.015,.02,back);
+  st=max(st, sst(.03,.048,back)*.75);                                                  // down the spine
+  st=max(st, sst(.4,.85, sin(h.x*130.+1.6))*sst(.015,.035,h.y)*sst(.035,.01,h.z)*.8);   // forehead
+  float muzzle=sst(.018,.034,h.z)*sst(.008,-.012,h.y);
+  float chest=sst(.05,.02, length(q-(uCatU[3]+vec3(0.,-.03,.045))));
+  float belly=sst(-.022,-.042,back)*sst(.09,.06, length(q-uCatU[2]));
+  float paw=min(min(length(q-uCatU[11]), length(q-uCatU[15])), min(length(q-uCatU[19]), length(q-uCatU[23])));
+  float pale=max(max(muzzle,chest), max(belly, sst(.03,.018,paw)));
+  vec3 c;
+  if(uCatCoat<.5){        // ginger tabby, cream underneath
+    c=mix(vec3(.85,.47,.18), vec3(.6,.27,.08), st*.75);
+    c=mix(c, vec3(.96,.86,.68), pale*.9);
+  } else if(uCatCoat<1.5){ // tuxedo: black, with a white chest, chin, belly and socks
+    c=mix(vec3(.06,.055,.06), vec3(.93,.92,.89), pale);
+  } else {                // silver tabby
+    c=mix(vec3(.66,.66,.68), vec3(.22,.22,.25), st*.85);
+    c=mix(c, vec3(.9,.9,.88), pale*.7);
+  }
+  return c*fur;
+}
+
 // ---------------------------------------------------------------- materials
 vec3 albedo(float m, vec3 p, vec3 n){
   float x=p.x, y=p.y, z=p.z;
@@ -336,7 +367,7 @@ vec3 albedo(float m, vec3 p, vec3 n){
   if(m==M_WAX) return vec3(.95,.9,.8);
   if(m==M_FLAME) return vec3(1.);
   if(m==M_GLOW) return vec3(.9);
-  if(m==M_CAT) return vec3(.2,.185,.175)*(.85+.3*h31(floor(p*300.)));
+  if(m==M_CAT) return catCoat(p);
   if(m==M_MUG) return abs(y-(DESK_Y+.06))<.01 ? vec3(.16,.36,.6) : vec3(.92,.9,.85);
   if(m==M_TEA) return vec3(.35,.18,.07);
   if(m==M_BOOK0) return vec3(.2,.32,.5);
@@ -410,12 +441,9 @@ void main(){
       vec3 bc= k==0?vec3(1.,.78,.45): k==1?vec3(1.,.62,.36): k==2?vec3(1.,.9,.72):vec3(1.,.62,.56);
       col=mix(col, bc*1.4, uLights*bl); glow+=uLights*bl;
     }
-    // the cat: a dark grey tabby (darker stripes over its back and flanks, so its fur catches the
-    // lamp and candle light), its eyes open when it's awake (they show when its face is toward us)
+    // the cat's eyes, open when it's awake (they show when its face is toward us)
     if(mat==M_CAT){
       vec3 cq=catLocal(p);
-      float st=sst(.25,.75, sin(cq.z*70.+sin(cq.x*45.)*1.2+cq.y*20.))*sst(.03,.08,cq.y);
-      col*=mix(1.,.55,st);
       if(uCatEyes>.05){
         vec3 hq=catHead(cq);
         float e=min(length(hq-vec3(-.02,.002,.04)), length(hq-vec3(.02,.002,.04)));
