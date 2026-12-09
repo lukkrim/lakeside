@@ -1,6 +1,6 @@
 // The scenes, and switching between them.
 //
-// Each scene lives in its own folder (lake/, window/, photo/) and exports the same shape:
+// Each scene lives in its own folder (lake/, window/, terrace/, photo/) and exports the same shape:
 //   id, name, blurb, thumb     for the gallery (built-in scenes)
 //   look                       its starting season / weather / time / vibe / fairy lights
 //   stats                      which numbers the corner HUD shows
@@ -23,12 +23,13 @@ import { scene, changed } from './state.js';
 import { getPhoto } from './photo/store.js';
 import lake from './lake/index.js';
 import window_ from './window/index.js';
+import terrace from './terrace/index.js';
 import photo from './photo/index.js';
 
 export { scene, onScene } from './state.js';
 
 // The hand-built scenes, in gallery order; visitors' photos come after them.
-export const BUILTIN = [lake, window_];
+export const BUILTIN = [lake, window_, terrace];
 export const ALL = [...BUILTIN, photo];
 export const LAKE = 'lake';
 export const isBuiltin = id => BUILTIN.some(s => s.id === id);

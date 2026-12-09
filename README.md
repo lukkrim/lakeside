@@ -11,6 +11,15 @@ fills out, turns and goes bare, office windows lighting up at dusk). Tap the lam
 the cat to make it look round, or the glass to send a drop running down. Pick scenes from the
 gallery (the scene row, or G).
 
+The third, the **terrace**, is a real 3D model drawn by the GPU every frame: a whitewashed
+Mediterranean room, its blue doors swung open onto a sunny terrace over the open sea, where a
+ferry and a sailing boat cross now and then. Every cell is a ray traced into the room, so things are shaded
+round and cast soft shadows, and light bounces (sun off the tiles warms the walls, the sky tints
+the shade). The sun moves with the real time of day, crossing the doorway and setting into the
+sea; dust drifts in its beam. At night the moon shows in its real phase, and the lamp, the fairy
+lights round the arch and the ferry's windows come on. Rain and snow fall outside. Tap the lamp to switch it,
+anywhere else for a breeze that stirs the curtain and rings the chime.
+
 You can also turn your own photos into the scene: open the gallery (the scene row, or G), add a
 photo or drop one on the page, and it's drawn as dots / ASCII. Photos are shown as they are:
 season, weather, time of day, fairy lights and ambience only apply to the lakeside (music keeps
@@ -115,6 +124,17 @@ src/
       shaders/
         frag.js         joins the shared pieces with main.glsl.js
         main.glsl.js    skyline, street tree, glass, room, desk, lamp, cat
+    terrace/            the terrace (a 3D scene)
+      index.js          runs its three passes; the camera, light from the sun / moon, taps
+      sounds.js         the sea below, gulls, the wind chime, the lamp's click
+      music.js          its theme music: siesta, harbour, evening
+      thumb.jpg         gallery thumbnail
+      shaders/
+        scene.glsl.js   the room as distance fields: shapes, materials, ray marching, shadows
+        passes.js       what each cell sees (once per grid size), and each frame one more
+                        sample of soft shadow and bounced light into a running average
+        main.glsl.js    colours, the view (sun, moon, sea, ships), curtain, dust, weather
+        frag.js         joins the pieces (and a simpler fallback without float textures)
     photo/              your own photos
       index.js          draws the photo as it is
       store.js          photos in IndexedDB: import (shrink, thumbnail, accent colour)
