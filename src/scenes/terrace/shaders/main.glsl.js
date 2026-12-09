@@ -1,12 +1,13 @@
 // The terrace's scene pass: colour every cell from what it sees (the G-buffer), the light
 // gathered over frames (sun shadow + bounced light), and its material; then the moving things:
 // the view outside (the sun or moon, sea glitter, clouds, two ships), the curtain in the doorway, the sunbeam and
-// floating dust, fairy lights round the arch, the lamp at night, rain and snow.
+// floating dust, the lantern, fairy lights round the arch, the lamp at night, rain and snow.
 export default /* glsl */ `
 uniform highp sampler2D uGA, uGB, uAcc;
 uniform vec3 uSunD;        // toward the sun (even when it's down)
 uniform float uSunGlow;    // how bright the sun's disc / glow is in the sky
 uniform float uKeyStr;     // 0..1: how strong the key light is (sun by day, moon at night)
+uniform float uSway;       // the curtain's wave, advanced in index.js (faster in a gust, never jumping)
 
 // ---------------------------------------------------------------- the view
 uniform vec2 uSunUV, uMoonUV;  // where the sun and moon show through the doorway (view u, v)
@@ -47,7 +48,7 @@ vec3 view(vec3 d, out float vglow){
   if(nt>.05 && uMoonUp>.01){
     vec2 mp=(vec2(u,v)-uMoonUV)/.036; float mr=length(mp);
     float k=cos(6.2832*uMoonPhase), edge=k*sqrt(max(1.-mp.y*mp.y,0.));
-    float lit=smoothstep(-.06,.06, (uMoonPhase<.5 ? mp.x : -mp.x)-edge);
+    float lit=smoothstep(-.06,.06, (uMoonPhase<.5 ? mp.x : -mp.x)-edge+.08);
     float seas=.82+.18*sst(.55,.35,fbm3(mp*2.2+4.));
     vec3 mc=mix(uSkyHi*.9+vec3(.03), vec3(2.,1.96,1.82)*seas, lit);
     float a=smoothstep(1.06,.94,mr)*nt*uMoonUp*(1.-uClouds*.8);
@@ -120,6 +121,11 @@ vec3 view(vec3 d, out float vglow){
   return c;
 }
 
+// ---------------------------------------------------------------- seasons
+// From the shared season values: gWin 1 in winter, gAut 1 in autumn, gSpr 1 in spring (they ease
+// into each other as the season changes). Summer is when all three are low.
+float gWin=0., gAut=0., gSpr=0.;
+
 // ---------------------------------------------------------------- materials
 vec3 albedo(float m, vec3 p, vec3 n){
   float x=p.x, y=p.y, z=p.z;
@@ -138,8 +144,16 @@ vec3 albedo(float m, vec3 p, vec3 n){
       return mix(vec3(.74,.4,.25), vec3(.66,.33,.2), step(.5,h21(t+2.)))*(.86+.2*h21(t+5.)+.08*fbm3(vec2(x,z)*9.));
     }
     float row=floor(z/.45); vec2 g=vec2(x/.55+row*.5, z/.45); vec2 f=fract(g);
-    if(f.x<.04||f.y<.05) return vec3(.64,.62,.58);
-    return vec3(.8,.77,.72)*(.9+.12*h21(floor(g)+7.));
+    vec3 c= (f.x<.04||f.y<.05) ? vec3(.64,.62,.58) : vec3(.8,.77,.72)*(.9+.12*h21(floor(g)+7.));
+    // fallen bougainvillea petals in spring, dry leaves in autumn, gathered toward the plants
+    vec2 lid=floor(vec2(x,z)*16.); float lh=h21(lid+31.);
+    float near=.4+sst(4.5,6.6,z)+.8*exp(-length(vec2(x,z)-TREE.xz)*1.5);
+    if(lh<(.05*gSpr+.09*gAut+.01)*near){
+      float k=h21(lid+77.);
+      vec3 leaf= k<.4 ? vec3(.82,.55,.2) : k<.7 ? vec3(.58,.34,.14) : vec3(.84,.24,.46);
+      c=mix(leaf, vec3(.86,.2,.52)*(.85+.3*k), gSpr*(1.-gAut));
+    }
+    return c;
   }
   if(m==M_DOOR){
     vec3 c=vec3(.08,.3,.58)*(.9+.15*fbm3(vec2(x*3.,y*20.)));
@@ -153,20 +167,42 @@ vec3 albedo(float m, vec3 p, vec3 n){
     }
     return c;
   }
-  if(m==M_CUSHION) return mod(floor(z*14.),2.)<.5 ? vec3(.12,.34,.62) : vec3(.95,.94,.9);
+  if(m==M_CUSHION){
+    vec3 c=mod(floor(z*14.),2.)<.5 ? vec3(.12,.34,.62) : vec3(.95,.94,.9);
+    // in winter a red wool blanket is thrown over it
+    vec2 ch=floor(vec2(z*7.,y*7.+x*7.)); vec3 wool=mod(ch.x+ch.y,2.)<.5 ? vec3(.62,.14,.12) : vec3(.9,.84,.72);
+    return mix(c, wool*(.9+.15*h21(floor(vec2(z,x)*90.))), gWin*step(.35,y)*step(z,2.1));
+  }
   if(m==M_PILLOW) return mod(floor(y*18.),2.)<.5 ? vec3(.95,.78,.3) : vec3(.96,.94,.9);
   if(m==M_WOOD||m==M_CHAIR) return vec3(.5,.34,.2)*(.8+.4*fbm3(vec2(x*25., z*25.+y*4.)));
   if(m==M_SHELF) return vec3(.55,.37,.22);
   if(m==M_RUSH) return vec3(.78,.62,.36)*(.75+.4*step(.5,fract((x+z)*60.)));
   if(m==M_JUG) return abs(y-.9)<.025 ? vec3(.09,.33,.64) : vec3(.95,.94,.9);
   if(m==M_BOWL) return vec3(.92,.9,.84);
-  if(m==M_LEMON) return vec3(1.,.84,.18)*(.9+.15*h21(floor(vec2(x,y)*400.)));
+  if(m==M_LEMON){
+    float sp=.9+.15*h21(floor(vec2(x,y)*400.));
+    if(z>WALL_Z1) return mix(vec3(.42,.58,.2), vec3(1.,.84,.18), clamp(.3+gWin*.7+gAut*.35,0.,1.))*sp;
+    // the bowl: lemons, pomegranates in autumn, oranges in winter
+    return mix(mix(vec3(1.,.84,.18), vec3(.68,.1,.12), gAut), vec3(1.,.52,.1), gWin)*sp;
+  }
   if(m==M_POT) return vec3(.76,.42,.28)*(.85+.2*fbm3(vec2(x,y)*20.));
   if(m==M_JAR){ float k=floor((x-1.85)/.2); return mod(k,2.)<.5 ? vec3(.76,.42,.28) : (y>1.82 ? vec3(.95,.94,.9) : vec3(.09,.33,.64)); }
   if(m==M_TRUNK) return vec3(.4,.3,.2);
-  if(m==M_LEAF) return vec3(.22,.42,.18)*(.7+.6*h31(floor(p*40.)));
-  if(m==M_OLIVE) return h31(floor(p*45.))<.5 ? vec3(.42,.5,.34) : vec3(.3,.38,.26);
-  if(m==M_BOUG){ float fl=step(h31(floor(p*30.)), .7*gBloom); return mix(vec3(.22,.42,.18), vec3(.86,.18,.52)*(.8+.4*h31(floor(p*60.)+3.)), fl); }
+  if(m==M_LEAF){
+    vec3 c=mix(vec3(.22,.42,.18), vec3(.3,.52,.2), gSpr*.7);
+    c=mix(c, vec3(.18,.32,.17), gWin*.6)*(.7+.6*h31(floor(p*40.)));
+    if(z>WALL_Z1 && h31(floor(p*45.)+5.)<.1*gSpr+.02) c=vec3(.98,.96,.92);   // lemon blossom
+    return c;
+  }
+  if(m==M_OLIVE){
+    if(h31(floor(p*60.)+9.)<.07*gAut) return vec3(.18,.1,.18);                // ripe olives in autumn
+    return h31(floor(p*45.))<.5 ? vec3(.42,.5,.34) : vec3(.3,.38,.26);
+  }
+  if(m==M_BOUG){
+    float fl=step(h31(floor(p*30.)), .7*gBloom);
+    vec3 lf=mix(vec3(.22,.42,.18), vec3(.4,.36,.22)*(.8+.4*h31(floor(p*50.))), gWin*.55);   // thin, browner leaves in winter
+    return mix(lf, vec3(.86,.18,.52)*(.8+.4*h31(floor(p*60.)+3.)), fl);
+  }
   if(m==M_GERANIUM){ float fl=step(h31(floor(p*28.)), .45*gBloom); return mix(vec3(.24,.46,.2), vec3(.9,.16,.14)*(.8+.4*h31(floor(p*70.)+1.)), fl); }
   if(m==M_GULL) return (y<1.04 && x>.5) ? vec3(.5,.52,.56) : vec3(.97);
   if(m==M_PLATE){
@@ -188,7 +224,23 @@ vec3 albedo(float m, vec3 p, vec3 n){
   }
   if(m==M_RATTAN) return vec3(.78,.6,.36)*(.7+.4*float((fract((x+z)*40.)<.5)!=(fract(y*40.)<.5)));
   if(m==M_CORD) return vec3(.2,.18,.16);
+  if(m==M_LMETAL) return vec3(.14,.13,.12);
+  if(m==M_CUP) return abs(y-.83)<.008 ? vec3(.09,.33,.64) : (y>.86 && length(vec2(x-.6,z-1.5))<.038 ? vec3(.45,.25,.1) : vec3(.95,.94,.9));
+  if(m==M_LGLASS) return vec3(.75,.72,.62);
   return vec3(.5);
+}
+
+// how much of the lantern's light reaches p (stops short of the lantern's own glass)
+float lanShadow(vec3 p, vec3 l, float dist){
+  float res=1., t=.03;
+  for(int i=0;i<28;i++){
+    if(t>dist-.17) break;
+    float h=map(p+l*t).x;
+    res=min(res, 8.*max(h,0.)/t);
+    if(res<.02) break;
+    t+=clamp(h,.02,.3);
+  }
+  return clamp(res,0.,1.);
 }
 
 // ---------------------------------------------------------------- main
@@ -196,7 +248,8 @@ void main(){
   W=uGrid.x; H=uGrid.y; R=W/H; PX=1./H;
   ivec2 px=ivec2(gl_FragCoord.xy);
   vec2 cf=vec2(floor(gl_FragCoord.x), H-1.-floor(gl_FragCoord.y));
-  gBloom=clamp(.35+uFoliage*.8,0.,1.);
+  gWin=sst(.45,.05,uFoliage); gAut=sst(.3,.8,uLitter); gSpr=clamp(uPetals,0.,1.);
+  gBloom=clamp(.12+.86*uFoliage-.4*gAut, .1, 1.);
   vec3 d=camRay(cf, uGrid);
   float glow=0.;
   vec3 p, n; float mat, depth, sh; vec3 ind;
@@ -236,12 +289,25 @@ void main(){
     float sunk= inside ? 1. : .55;              // the eye adjusts: indoors brighter, the sunny terrace toned down
     float gain= inside ? 3. : .95;
     vec3 L=uKeyCol*ndl*sh*sunk + ind*gain + lampLight(p,n)*(inside ? 1. : .3);
+    // the lantern on the terrace, with real shadows from the pot, tree and parapet
+    if(uLights>.01 && !inside && mat!=M_LGLASS){
+      vec3 ll=LAN_L-p; float ld=length(ll);
+      if(ld<5.) L+=lanternLight(p,n)*lanShadow(p+n*.01, ll/ld, ld);
+    }
     col=al*L;
     // a reflection of the bright doorway in the glazed tiles near it
     if(mat==M_FLOOR && inside) col+=uSkyLo*.05*sst(1.5,3.,p.z)*(1.-uNight*.8);
     // the lamp itself glows when it's on
     if(mat==M_RATTAN && uLampOn>.01){ col=mix(col, vec3(1.,.72,.4)*1.3, uLampOn*.8); glow+=uLampOn*.7; }
     if(mat==M_CORD) col*=.6;
+    // the lantern's glass: the candle inside, brightest in the middle, iron bars across the panes
+    if(mat==M_LGLASS){
+      vec3 q=p-LAN; float s_=abs(q.x)>abs(q.z) ? q.z : q.x;
+      float bar=max(step(abs(s_),.01), step(abs(q.y-.2),.008));
+      float core=1.-.55*sst(0.,.12,abs(q.y-.17));
+      vec3 lit=vec3(1.,.7,.36)*1.5*core*lanternFlicker();
+      col=mix(col, lit, uLights*(1.-bar*.85)); glow+=uLights*core*(1.-bar);
+    }
     // fairy lights strung round the arch, inside
     if(uLights>.01 && mat==M_BACK && p.z<WALL_Z0+.01){
       float ar=length(vec2(p.x, max(p.y-ARCH_SPRING,0.)));
@@ -266,7 +332,7 @@ void main(){
   float tc=(zc-uCam.z)/d.z;
   if(tc>0. && tc<depth){
     vec3 q=uCam+d*tc;
-    float sway=(.05+uWind*.08+uGust*.22)*sin(q.y*2.2+uT*(.8+uGust*2.))*sst(.2,2.6,q.y);
+    float sway=(.05+uWind*.08+uGust*.22)*sin(q.y*2.2+uSway)*sst(.2,2.6,q.y);
     float xw=q.x+.05*sin(q.y*5.+1.+uT*.6)+sway;
     float top=ARCH_SPRING+sqrt(max(ARCH_W*ARCH_W-q.x*q.x,0.));
     if(xw>-ARCH_W && xw<-.62+.08*sin(q.y*2.+uT*.5)+uGust*.25 && q.y>0. && q.y<top){
@@ -324,6 +390,18 @@ void main(){
     }
     col=mix(col, vec3(1.,.96,.86), clamp(dm,0.,1.)*.8); glow+=dm*.25;
   }
+  // steam curling up from the tea when it's cold out
+  float cold=max(gWin, gAut*.6);
+  if(cold>.02){
+    float tc_=(1.5-uCam.z)/d.z; vec3 q=uCam+d*tc_;
+    float hgt=q.y-.87;
+    if(tc_>0. && tc_<depth+.05 && hgt>0. && hgt<.32){
+      float sx=q.x-.6-.025*sin(hgt*14.-uT*1.7)*hgt*5.-.01*sin(uT*.7);
+      float w=.012+hgt*.06;
+      float wisp=sst(w,0.,abs(sx))*sst(.32,.05,hgt)*(.55+.45*sin(hgt*30.-uT*3.+sx*80.));
+      col=mix(col, vec3(.97,.96,.94), clamp(wisp,0.,1.)*.45*cold);
+    }
+  }
   // rain and snow, out on the terrace (and seen past it)
   bool outside= mat==M_NONE || p.z>WALL_Z0+.05;
   if(outside){
@@ -332,6 +410,16 @@ void main(){
       float r1=rLayer(pc,6.,vec2(4.+uWind*30.,90.),uRain*.45,7.,4.);
       float r2=rLayer(pc,9.,vec2(5.+uWind*40.,130.),uRain*.4,8.,6.);
       col=mix(col, mix(vec3(.74,.8,.9), vec3(.3,.34,.42), uNight), clamp(r1*.3+r2*.45,0.,.6));
+    }
+    // spring petals and autumn leaves drifting down past the doorway
+    if(gSpr+gAut>.02){
+      float h1, h2;
+      float a1=pLayer(pc,14.,vec2(3.+uWind*14.,2.4),.1*(gSpr+gAut),11.,.5,h1);
+      float a2=pLayer(pc,22.,vec2(5.+uWind*20.,3.4),.08*(gSpr+gAut),12.,.7,h2);
+      vec3 lc1=mix(h1<.04 ? vec3(.85,.55,.2) : vec3(.7,.4,.16), vec3(.9,.3,.6), gSpr*(1.-gAut));
+      vec3 lc2=mix(h2<.04 ? vec3(.8,.32,.14) : vec3(.88,.62,.24), vec3(.95,.45,.7), gSpr*(1.-gAut));
+      float dim=mix(1.,.3,uNight);
+      col=mix(col, lc1*dim, a1*.85); col=mix(col, lc2*dim, a2*.9);
     }
     if(uSnow>.01){
       float s1=pLayer(pc,10.,vec2(1.+uWind*6.,5.),uSnow*.5,1.,.45,hid);

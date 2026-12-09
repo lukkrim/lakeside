@@ -17,7 +17,10 @@ ferry and a sailing boat cross now and then. Every cell is a ray traced into the
 round and cast soft shadows, and light bounces (sun off the tiles warms the walls, the sky tints
 the shade). The sun moves with the real time of day, crossing the doorway and setting into the
 sea; dust drifts in its beam. At night the moon shows in its real phase, and the lamp, the fairy
-lights round the arch and the ferry's windows come on. Rain and snow fall outside. Tap the lamp to switch it,
+lights round the arch, the ferry's windows and a lantern out on the terrace come on. Rain and
+snow fall outside. The seasons change it too: bougainvillea petals and lemon blossom in spring,
+full bloom in summer, fallen leaves and pomegranates in autumn, and in winter thinner flowers,
+ripe lemons, oranges in the bowl and a cup of tea steaming on the table. Tap the lamp to switch it,
 anywhere else for a breeze that stirs the curtain and rings the chime.
 
 You can also turn your own photos into the scene: open the gallery (the scene row, or G), add a

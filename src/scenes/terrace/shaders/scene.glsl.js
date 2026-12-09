@@ -12,6 +12,7 @@ const float WALL_Z0=3.0, WALL_Z1=3.4;          // back wall, inside and outside 
 const float ARCH_W=.98, ARCH_SPRING=2.0;        // doorway half-width; where the arch starts
 const float DOOR_A=2.618;                       // how far the doors are swung in (150 degrees)
 const vec3 TREE=vec3(1.2,0.,5.7);               // the lemon tree's pot, on the terrace
+const vec3 LAN=vec3(.3,0.,5.15);                // the lantern standing on the terrace
 
 uniform vec3 uCam, uLook;   // camera
 uniform float uFov;
@@ -22,7 +23,7 @@ uniform float uLampOn;      // the pendant lamp, 0..1 (only shows at night)
 const float M_NONE=0., M_FLOOR=1., M_WALL=2., M_BACK=3., M_PARAPET=4., M_DOOR=5., M_BENCH=6., M_CUSHION=7.,
   M_PILLOW=8., M_WOOD=9., M_JUG=10., M_BOWL=11., M_LEMON=12., M_CHAIR=13., M_RUSH=14., M_POT=15., M_TRUNK=16.,
   M_LEAF=17., M_BOUG=18., M_GULL=19., M_PLATE=20., M_SHELF=21., M_JAR=22., M_HAT=23., M_RUG=24., M_RATTAN=25.,
-  M_CORD=26., M_GERANIUM=27., M_OLIVE=28.;
+  M_CORD=26., M_GERANIUM=27., M_OLIVE=28., M_LGLASS=29., M_LMETAL=30., M_CUP=31.;
 
 float sst(float a, float b, float x){ float t=clamp((x-a)/(b-a),0.,1.); return t*t*(3.-2.*t); }  // smoothstep that allows a>b
 float h31(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
@@ -98,6 +99,9 @@ vec2 map(vec3 p){
     float le=1e9;
     for(int k=0;k<5;k++){ float a=float(k)*2.3; le=min(le, sdEll(p, vec3(.86+.07*cos(a), .86+.03*mod(float(k),2.), 1.72+.07*sin(a)), vec3(.05,.042,.042))); }
     r=U(r, le, M_LEMON);
+    // a cup of tea (it steams in the cold months)
+    r=U(r, min(max(sdCylY(p, vec3(.6,.82,1.5), .045, .045, .008), -sdCylY(p, vec3(.6,.87,1.5), .037, .02, 0.)),
+               length(vec2(length(p.xy-vec2(.655,.82))-.022, p.z-1.5))-.006), M_CUP);
     float legs=1e9;
     for(int k=0;k<4;k++){ vec2 o=vec2(k<2?-.2:.2, mod(float(k),2.)<.5?-.2:.2); legs=min(legs, sdCylY(p, vec3(1.55+o.x,.23,1.15+o.y), .025, .23, 0.)); }
     float bk=min(sdCylY(p, vec3(1.35,.7,1.35), .025, .32, 0.), sdCylY(p, vec3(1.75,.7,1.35), .025, .32, 0.));
@@ -139,6 +143,16 @@ vec2 map(vec3 p){
     float bg=min(ov+wob(p,22.,.07)+wob(p,47.,.03), sdBox3(p, vec3(-1.6,.9,6.62), vec3(.7,.18,.2), .15)+wob(p,20.,.08)+wob(p,44.,.03));
     r=U(r, bg, M_BOUG);
     r=U(r, min(sdEll(p, vec3(.45,.9,6.7), vec3(.16,.08,.07)), sdSph(p, vec3(.3,.97,6.7), .05)), M_GULL);
+    // the lantern: glass panes between an iron base and a stepped roof, corner posts, a ring on top
+    if(sdBox3(p, LAN+vec3(0.,.26,0.), vec3(.16,.28,.16), 0.)<r.x){
+      vec3 q=p-LAN, c=vec3(abs(q.x), q.y, abs(q.z));
+      float fr=min(sdBox3(q, vec3(0.,.035,0.), vec3(.11,.035,.11), .01), sdBox3(q, vec3(0.,.345,0.), vec3(.115,.02,.115), .005));
+      fr=min(fr, sdBox3(q, vec3(0.,.39,0.), vec3(.07,.03,.07), .005));
+      fr=min(fr, sdBox3(c, vec3(.088,.2,.088), vec3(.012,.14,.012), 0.));
+      fr=min(fr, length(vec2(length(q.xy-vec2(0.,.465))-.04, q.z))-.008);
+      r=U(r, sdBox3(q, vec3(0.,.2,0.), vec3(.085,.13,.085), .005), M_LGLASS);
+      r=U(r, fr, M_LMETAL);
+    }
   }
   return r;
 }
@@ -203,6 +217,9 @@ vec3 baseColour(float m, vec3 p){
   if(m==M_GERANIUM) return vec3(.7,.2,.15);
   if(m==M_RUG) return vec3(.8,.55,.4);
   if(m==M_GULL) return vec3(.9,.9,.9);
+  if(m==M_LGLASS) return vec3(.9,.8,.6);
+  if(m==M_CUP) return vec3(.92,.92,.9);
+  if(m==M_LMETAL) return vec3(.15,.14,.13);
   return vec3(.5);
 }
 
@@ -215,6 +232,13 @@ vec3 lampLight(vec3 p, vec3 n){
   if(uLampOn<.01) return vec3(0.);
   vec3 l=LAMP_P-p; float d2=dot(l,l); l*=inversesqrt(d2);
   return vec3(1.,.66,.36)*uLampOn*max(dot(n,l)*.8+.2,0.)*.85/(d2+.5);
+}
+// the lantern's candle: on with the lights (dusk and night), flickering a little
+const vec3 LAN_L=LAN+vec3(0.,.19,0.);
+float lanternFlicker(){ return .9+.06*sin(uT*7.3)+.04*sin(uT*13.1+1.7); }
+vec3 lanternLight(vec3 p, vec3 n){
+  vec3 l=LAN_L-p; float d2=dot(l,l); l*=inversesqrt(d2);
+  return vec3(1.,.6,.28)*uLights*lanternFlicker()*max(dot(n,l)*.85+.15,0.)*1.6/(d2+.5);
 }
 // light from the sky (and sea) in direction d, without the details: for bounced light
 vec3 skyLight(vec3 d){

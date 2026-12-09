@@ -25,7 +25,9 @@ const LAMP = [-2.0, 2.25, 2.25];
 let prog = null, progG = null, progL = null, floatOK = false;
 const T = {};                  // G-buffer and the two light buffers (ping-pong)
 let cur = 0, frame = 0, dirty = true;
-const st = { lampOn: store.get('terraceLamp', true) !== false, lamp: 0, gust: 0 };
+// gust: how hard the breeze is blowing now; kick: a tap's push, which the gust swells toward and
+// then dies away with; sway: where the curtain's wave is (it speeds up in a gust but never jumps)
+const st = { lampOn: store.get('terraceLamp', true) !== false, lamp: 0, gust: 0, kick: 0, sway: 0 };
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -64,7 +66,7 @@ function light() {
 
 function sceneUniforms(p, L) {
   gl.uniform3f(p.u('uCam'), ...CAM); gl.uniform3f(p.u('uLook'), ...LOOK); gl.uniform1f(p.u('uFov'), FOV);
-  gl.uniform1f(p.u('uGust'), st.gust); gl.uniform1f(p.u('uLampOn'), st.lamp * L.night);
+  gl.uniform1f(p.u('uGust'), st.gust); gl.uniform1f(p.u('uSway'), st.sway); gl.uniform1f(p.u('uLampOn'), st.lamp * L.night);
   gl.uniform3f(p.u('uKeyDir'), ...L.key); gl.uniform3f(p.u('uKeyCol'), ...L.kc); gl.uniform1f(p.u('uKeyStr'), L.keyStr);
   gl.uniform3f(p.u('uMoonDir'), ...L.moonD); gl.uniform3f(p.u('uSunD'), ...L.sunD); gl.uniform1f(p.u('uSunGlow'), L.sunGlow);
   gl.uniform2f(p.u('uSunUV'), ...L.sunUV); gl.uniform2f(p.u('uMoonUV'), ...L.moonUV);
@@ -86,7 +88,7 @@ function project(pt) {
 }
 
 export function toggleLamp() { st.lampOn = !st.lampOn; store.set('terraceLamp', st.lampOn); click(st.lampOn); }
-function gust() { st.gust = 1; chime(); }
+function gust() { st.kick = 1; chime(); }
 
 export default {
   id: 'terrace', name: 'terrace', blurb: 'a sunny room open to the sea',
@@ -116,7 +118,9 @@ export default {
     dirty = true; frame = 0;
   },
   step(dt) {
-    st.gust *= Math.exp(-dt * .45);
+    st.kick *= Math.exp(-dt * .5);
+    st.gust += (st.kick - st.gust) * Math.min(1, dt * 2.5);
+    st.sway += dt * (.8 + st.gust * 1.6) * (1 + P.wind * .3);
     st.lamp += ((st.lampOn ? 1 : 0) - st.lamp) * Math.min(1, dt * 10);
   },
   tap(x, y) {
