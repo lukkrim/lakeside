@@ -19,21 +19,24 @@ void main(){
   W=uGrid.x; H=uGrid.y;
   vec2 cell=vec2(floor(gl_FragCoord.x), H-1.-floor(gl_FragCoord.y));
   vec3 d=camRay(cell, uGrid);
-  vec2 h=march(uCam, d, 12., 200);
+  vec2 h=traceView(uCam, d);
   if(h.y==M_NONE){ o= uWhich==0 ? vec4(0.) : vec4(0.,0.,0.,-1.); return; }
   vec3 p=uCam+d*h.x;
-  o= uWhich==0 ? vec4(p, h.y) : vec4(calcNormal(p), h.x);
+  o= uWhich==0 ? vec4(p, h.y) : vec4(viewNormal(p, h.y), h.x);
 }
 `;
 
 export const LIGHT = head + /* glsl */ `
 uniform highp sampler2D uGA, uGB, uPrev;
 uniform float uFrame, uWI, uWS;   // frame count; blend weights for the light and the lamp's shadow
+uniform vec4 uCatBox;             // the cat on screen (cells, y down) ...
+uniform float uCatFast;           // ... and whether it's moving: there the light catches up quickly
 void main(){
   ivec2 px=ivec2(gl_FragCoord.xy);
   vec4 ga=texelFetch(uGA,px,0), gb=texelFetch(uGB,px,0);
   if(ga.w<.5){ o=vec4(0.); return; }
   vec3 p=ga.xyz, n=gb.xyz;
+  gCat= ga.w!=M_CAT;      // (the cat's own light rays leave its stand-in out: it isn't its exact shape)
   vec2 rnd=fract(h22(vec2(px)*1.37+3.1)+vec2(uFrame*.6180339, uFrame*.7548777));
 
   // the lamp's shadow, from a random point on the bulb
@@ -96,6 +99,9 @@ void main(){
     }
   }
   vec4 prev=texelFetch(uPrev,px,0);
-  o=vec4(mix(prev.rgb, L, uWI), mix(prev.a, sh, uWS));
+  float wi=uWI, wsh=uWS;
+  vec2 cc=vec2(gl_FragCoord.x, uGrid.y-gl_FragCoord.y);
+  if(uCatFast>0. && cc.x>uCatBox.x && cc.x<uCatBox.z && cc.y>uCatBox.y && cc.y<uCatBox.w){ wi=max(wi,.3*uCatFast); wsh=max(wsh,.5*uCatFast); }
+  o=vec4(mix(prev.rgb, L, wi), mix(prev.a, sh, wsh));
 }
 `;

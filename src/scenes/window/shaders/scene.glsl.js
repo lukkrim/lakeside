@@ -16,7 +16,6 @@ const float WX=1.2, WY0=.98, WY1=2.42;         // window opening: half-width, bo
 const float GZ=2.2, TRY=1.82;                  // the glass; the bar across the window
 const float DESK_Y=.76;
 const vec3 LAMP_P=vec3(1.,1.25,1.62);        // the bulb, inside the shade
-const vec3 CAT_P=vec3(-.38,.985,2.04);         // where the cat sits, on the sill
 const float CAT_S=1.12;                        // (a big cat: about 36cm to the ear tips)
 const vec3 MUG_P=vec3(.42,.76,1.32), POT_P=vec3(-1.18,.76,1.58);
 const vec3 CANDLE_P=vec3(-.82,.76,1.42);       // a pillar candle on a little brass dish, left of the desk
@@ -24,7 +23,6 @@ const vec3 FLAME_P=CANDLE_P+vec3(0.,.112,0.);
 
 uniform vec3 uCam, uAim;    // camera and the point it looks at
 uniform float uFov, uFit;   // vertical field of view; how much has to fit across (narrow screens)
-uniform float uCatLook;     // the cat turning its head to look at you, 0..1
 uniform float uLamp;        // the desk lamp, 0..1
 
 const float M_NONE=0., M_WALL=1., M_FLOOR=2., M_SILL=3., M_FRAME=4., M_DESK=5., M_CURTAIN=6., M_ROD=7.,
@@ -61,42 +59,88 @@ float wob(vec3 p, float f, float a){ return a*sin(p.x*f+1.3)*sin(p.y*f*1.1+2.1)*
 vec2 rot(vec2 v, float a){ float c=cos(a), s=sin(a); return vec2(v.x*c-v.y*s, v.x*s+v.y*c); }
 
 vec2 U(vec2 a, float d, float m){ return d<a.x ? vec2(d,m) : a; }
+bool gCat=true;          // false: leave the cat's stand-in out (for light rays leaving the cat itself)
 
 // ---------------------------------------------------------------- the cat
-// From behind, as a real cat sits: a broad base where the two hind thighs bulge out either
-// side, a back that narrows as it rises, two shoulder-blade bumps, a short thick neck, a round
-// head widest at the cheeks, big ears tipped a little outward, the tail curled round beside it.
-// In its own space (metres before scaling, base centre at the origin, facing +z).
-// The head turns (about the neck) toward you when it looks round.
+// A skeleton with round flesh on it (the pose comes from ../cat.js every frame):
+//   body   a spine of four points (rump, waist, ribcage, chest) with tapered, rounded flesh
+//          between them, deepest at the ribcage; taller than wide (squashed sideways)
+//   head   on a neck, with full cheeks, a muzzle and big ears that can twitch
+//   legs   jointed: shoulder, elbow, wrist, paw at the front; hip, knee, hock, paw at the back,
+//          with thick thighs and upper arms tapering to slim lower legs and small oval paws
+//   tail   five points, tapering to the tip
+// In the cat's own space: metres before CAT_S, on the ground under its body, facing +z.
+uniform vec3 uCatU[30];      // the skeleton, joint by joint (cat.js J)
+uniform vec3 uCatPos;        // where it is (the ground under it)
+uniform float uCatYaw;       // which way it faces (0: toward the window)
+vec3 catLocal(vec3 p){
+  vec3 q=p-uCatPos; float c=cos(uCatYaw), s=sin(uCatYaw);
+  return vec3(q.x*c-q.z*s, q.y, q.x*s+q.z*c)/CAT_S;
+}
+// a point in the head's own frame (turned and nodded about the head's centre)
 vec3 catHead(vec3 q){
-  vec3 r=q-vec3(0.,.235,.03);
-  float a=uCatLook*1.15;
-  r.xz=vec2(r.x*cos(a)-r.z*sin(a), r.x*sin(a)+r.z*cos(a));
-  return r+vec3(0.,.235,.03);
+  vec3 h=q-uCatU[5]; vec2 a=uCatU[6].xy;
+  h.xz=vec2(h.x*cos(a.x)-h.z*sin(a.x), h.x*sin(a.x)+h.z*cos(a.x));
+  h.yz=vec2(h.y*cos(a.y)+h.z*sin(a.y), -h.y*sin(a.y)+h.z*cos(a.y));   // (positive pitch: nose down)
+  return h;
+}
+// a cone with rounded ends, radius r1 at a and r2 at b
+float sdRCone(vec3 p, vec3 a, vec3 b, float r1, float r2){
+  vec3 ba=b-a; float l2=dot(ba,ba), rr=r1-r2, a2=l2-rr*rr, il2=1./l2;
+  vec3 pa=p-a; float y=dot(pa,ba), z=y-l2;
+  vec3 xv=pa*l2-ba*y; float x2=dot(xv,xv), y2=y*y*l2, z2=z*z*l2;
+  float k=sign(rr)*rr*rr*x2;
+  if(sign(z)*a2*z2>k) return sqrt(x2+z2)*il2-r2;
+  if(sign(y)*a2*y2<k) return sqrt(x2+y2)*il2-r1;
+  return (sqrt(x2*a2*il2)+y*rr)*il2-r1;
+}
+float catEar(vec3 h, float side, float tw){
+  vec3 e=h-vec3(side*.036,.05,-.004);
+  e.xy=rot(e.xy, side*.3);
+  e.xz=rot(e.xz, side*tw);                     // a twitch swivels it back
+  return sdCone(e,.026,.025,.003);
+}
+float catLeg(vec3 q, int i, float r0, float r1, float r2){
+  vec3 a=uCatU[i], b=uCatU[i+1], c=uCatU[i+2], d=uCatU[i+3];
+  float l=sdRCone(q, b, c, r1, r2*.95);
+  l=smin(l, sdRCone(q, c, d, r2*.95, .012), .006);
+  l=smin(l, sdEll(q, d+vec3(0.,.004,.008), vec3(.016,.011,.021)), .008);   // the paw
+  return smin(sdRCone(q, a, b, r0, r1), l, .01);                            // (the upper leg, thick)
 }
 float catSDF(vec3 p){
-  vec3 q=(p-CAT_P)/CAT_S;
-  float base=sdEll(q, vec3(0.,.045,.01), vec3(.07,.045,.08));
-  float thighs=min(sdEll(q, vec3(-.046,.05,0.), vec3(.055,.05,.07)), sdEll(q, vec3(.046,.05,0.), vec3(.055,.05,.07)));
-  float torso=sdEll(q, vec3(0.,.12,.005), vec3(.055,.09,.058));
-  float blades=min(sdEll(q, vec3(-.022,.185,.016), vec3(.026,.03,.03)), sdEll(q, vec3(.022,.185,.016), vec3(.026,.03,.03)));
-  float neck=sdEll(q, vec3(0.,.215,.026), vec3(.032,.028,.034));
+  vec3 q=catLocal(p);
+  // the body, squashed sideways (x) so it's deeper than wide, or wider at the haunches when it
+  // sits: one squash for the rear, one for the front (distances scaled back to stay safe)
+  float sr=uCatU[7].z, sf=uCatU[7].x, sm=(sr+sf)*.5, br=uCatU[7].y;
+  vec3 s1=vec3(sr,1.,1.), s2=vec3(sm,1.,1.), s3=vec3(sf,1.,1.);
+  float c=sdRCone(q*s1, uCatU[0]*s1, uCatU[1]*s1, .05, .043)/max(sr,1.);
+  c=smin(c, sdRCone(q*s2, uCatU[1]*s2, uCatU[2]*s2, .043, .058*br)/max(sm,1.), .03);
+  c=smin(c, sdRCone(q*s3, uCatU[2]*s3, uCatU[3]*s3, .058*br, .046)/max(sf,1.), .03);
+  // shoulder blades, a neck
+  c=smin(c, min(sdSph(q, uCatU[3]+vec3(-.02,.042,-.012), .022), sdSph(q, uCatU[3]+vec3(.02,.042,-.012), .022)), .02);
+  c=smin(c, sdRCone(q, uCatU[4], uCatU[5]+vec3(0.,-.01,-.01), .037, .032), .02);
+  // the head: round, widest at the cheeks, a muzzle, the ears
   vec3 h=catHead(q);
-  float head=min(sdSph(h, vec3(0.,.27,.03), .047), sdEll(h, vec3(0.,.252,.036), vec3(.058,.037,.044)));
-  head=smin(head, sdEll(h, vec3(0.,.254,.074), vec3(.022,.017,.02)), .012);       // the muzzle (seen when it turns)
-  vec3 e1=h-vec3(-.037,.322,.026), e2=h-vec3(.037,.322,.026);
-  e1.xy=rot(e1.xy,-.3); e2.xy=rot(e2.xy,.3);
-  float ears=min(sdCone(e1,.026,.024,.003), sdCone(e2,.026,.024,.003));
-  float c=smin(smin(base,thighs,.03), torso, .045);
-  c=smin(c, blades, .02);
-  c=smin(c, neck, .02);
-  c=smin(c, head, .01);
-  c=smin(c, ears, .005);
-  // the tail, curled round on the sill; its tip lifts and settles now and then
-  float sw=sin(uT*.8)*.5+.5;
-  float tail=min(sdCap(q, vec3(.05,.012,-.04), vec3(.115,.012,-.09), .012),
-                 sdCap(q, vec3(.115,.012,-.09), vec3(.07+.025*sw,.012+.018*sw,-.145-.01*sw), .011));
-  return smin(c, tail, .03)*CAT_S;
+  float head=min(sdSph(h, vec3(0.), .046), sdEll(h, vec3(0.,-.017,.006), vec3(.057,.036,.043)));
+  head=smin(head, sdEll(h, vec3(0.,-.016,.043), vec3(.022,.017,.02)), .012);
+  head=min(head, min(catEar(h,-1.,uCatU[29].x), catEar(h,1.,uCatU[29].y)));
+  c=smin(c, head, .012);
+  // the legs (front: thinner upper arms; back: thick thighs)
+  float legs=min(catLeg(q, 8, .026, .017, .013), catLeg(q, 12, .026, .017, .013));
+  legs=min(legs, min(catLeg(q, 16, .035, .02, .012), catLeg(q, 20, .035, .02, .012)));
+  c=smin(c, legs, .02);
+  // the tail
+  float t=sdRCone(q, uCatU[24], uCatU[25], .015, .013);
+  t=min(t, sdRCone(q, uCatU[25], uCatU[26], .013, .011));
+  t=min(t, sdRCone(q, uCatU[26], uCatU[27], .011, .009));
+  t=min(t, sdRCone(q, uCatU[27], uCatU[28], .009, .007));
+  c=smin(c, t, .02);
+  return c*CAT_S;
+}
+
+float catProxy(vec3 p){
+  vec3 q=catLocal(p);
+  return smin(sdRCone(q, uCatU[0], uCatU[3], .045, .05), sdSph(q, uCatU[5], .045), .03)*CAT_S;
 }
 
 // ---------------------------------------------------------------- the scene
@@ -154,8 +198,11 @@ vec2 map(vec3 p){
     r=U(r, max(sh, max(1.198-p.y, p.y-1.342)), M_SHADE);
     r=U(r, sdSph(p, LAMP_P, .028), M_GLOW);
   }
-  // the cat, on the sill
-  if(sdBox3(p, CAT_P+vec3(0.,.2,-.02), vec3(.2,.24,.24), 0.)<r.x) r=U(r, catSDF(p), M_CAT);
+  // the cat (on the sill by day, asleep on the desk at night, or on its way)
+  // the cat, as a simple stand-in (its body, haunches and head) so it casts a soft shadow and
+  // blocks light; the detailed cat is only traced for what you see (traceView), since carrying
+  // its many parts through every light ray would cost more than the rest of the room together
+  if(gCat && sdBox3(p, uCatPos+vec3(0.,.15,0.), vec3(.42,.42,.42), 0.)<r.x) r=U(r, catProxy(p), M_CAT);
   // things on the desk: a mug of tea, three books, a notebook and a pencil, a plant
   if(sdBox3(p, vec3(-.3,DESK_Y+.2,1.5), vec3(1.2,.21,.46), 0.)<r.x){
     if(sdBox3(p, MUG_P+vec3(.02,.05,0.), vec3(.09,.07,.07), 0.)<r.x){
@@ -214,6 +261,36 @@ vec2 march(vec3 o, vec3 d, float tmax, int steps){
   return vec2(t,M_NONE);
 }
 
+// what a camera ray sees: the room (with the cat's stand-in left out), then the detailed cat,
+// marched only inside its box. Returns (distance, material).
+vec2 traceView(vec3 o, vec3 d){
+  gCat=false;
+  vec2 h=march(o, d, 12., 200);
+  gCat=true;
+  // the cat's box (turned with it): where does the ray enter and leave it?
+  float c=cos(uCatYaw), s=sin(uCatYaw);
+  vec3 lo=o-uCatPos-vec3(0.,.15*CAT_S,0.), ld=d;
+  lo=vec3(lo.x*c-lo.z*s, lo.y, lo.x*s+lo.z*c); ld=vec3(ld.x*c-ld.z*s, ld.y, ld.x*s+ld.z*c);
+  vec3 bh=vec3(.3,.4,.42)*CAT_S, inv=1./ld, t0=(-bh-lo)*inv, t1=(bh-lo)*inv;
+  vec3 tn=min(t0,t1), tf=max(t0,t1);
+  float te=max(max(tn.x,tn.y),max(tn.z,0.)), tx=min(min(tf.x,tf.y),tf.z);
+  if(te<tx && te<h.x){
+    float t=te, tEnd=min(tx, h.x);
+    for(int i=0;i<64;i++){
+      float dc=catSDF(o+d*t);
+      if(dc<.0006*(1.+t)) return vec2(t, M_CAT);
+      t+=dc*.9;
+      if(t>tEnd) break;
+    }
+  }
+  return h;
+}
+vec3 catNormal(vec3 p){
+  const vec2 e=vec2(1.,-1.)*.0008;
+  return normalize(e.xyy*catSDF(p+e.xyy) + e.yyx*catSDF(p+e.yyx) + e.yxy*catSDF(p+e.yxy) + e.xxx*catSDF(p+e.xxx));
+}
+vec3 viewNormal(vec3 p, float m){ return m==M_CAT ? catNormal(p) : calcNormal(p); }
+
 // how much light reaches p from a point at distance dist along l (soft edges from k)
 float shadowTo(vec3 p, vec3 l, float dist, float k, int steps){
   float res=1., t=.01;
@@ -246,7 +323,7 @@ vec3 baseColour(float m){
   if(m==M_FRAME) return vec3(.38,.25,.16);
   if(m==M_DESK) return vec3(.56,.38,.22);
   if(m==M_CURTAIN) return vec3(.52,.13,.1);
-  if(m==M_CAT) return vec3(.07);
+  if(m==M_CAT) return vec3(.17);
   if(m==M_MUG) return vec3(.9,.88,.83);
   if(m==M_BOOK0) return vec3(.2,.32,.5);
   if(m==M_BOOK1) return vec3(.62,.5,.3);

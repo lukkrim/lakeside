@@ -9,8 +9,11 @@ a cat on the sill watching the rain, a mug of tea, books, a plant, a lamp and a 
 a real 3D room drawn by the GPU (the lamp throws a cone of light and soft shadows, a candle
 warms the other side at night, the window's grey daylight or the city's glow fills the rest); the city outside stays painted. It follows the same
 season, weather and time of day (frost on the glass in winter, a street tree that blossoms,
-fills out, turns and goes bare, office windows lighting up at dusk). Tap the lamp to switch it,
-the cat to make it look round, or the glass to send a drop running down. Pick scenes from the
+fills out, turns and goes bare, office windows lighting up at dusk). As night falls the cat glances
+back at the room, reaches down from the sill and hops after, pads into the lamp light, sits and
+lowers itself into a loaf to sleep on the desk; at dawn it stretches, walks back and jumps up
+to the window again. Tap the lamp to switch it, the cat to make it look round, or the glass to
+send a drop running down. Pick scenes from the
 gallery (the scene row, or G).
 
 The third, the **terrace**, is a real 3D model drawn by the GPU every frame: a whitewashed
@@ -123,6 +126,8 @@ src/
     window/             the rainy window
       index.js          runs its three passes; what the window lets in (daylight, city, sun)
       room.js           the camera (fits any screen); the lamp, the cat, drops you tap onto the glass
+      cat.js            the cat: a skeleton with jointed legs (IK), a walk with planted paws, its
+                        poses, its trips sill <-> desk, and little life (gaze, ears, tail, breath)
       sounds.js         rain on the glass, drips, the city's hum, the lamp's click
       music.js          its theme music: rainy day, late night, café (felt piano, brushes, music box)
       thumb.jpg         gallery thumbnail

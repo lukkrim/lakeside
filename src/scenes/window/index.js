@@ -2,6 +2,7 @@
 // the room is a real 3D model drawn by the GPU every frame; the city outside stays painted.
 //   room.js               the camera (fits any screen), and the lamp, the cat and the drops you
 //                         tap onto the glass
+//   cat.js                the cat: its poses, and its trips between the sill and the desk
 //   shaders/scene.glsl.js the model (distance fields), materials, ray marching, the lights
 //   shaders/passes.js     GBUF: what each cell sees; LIGHT: each frame one more sample of the
 //                         lamp's soft shadow, the window's light and bounced light
@@ -16,6 +17,7 @@ import { P } from '../../state/params.js';
 import FS, { FALLBACK } from './shaders/frag.js';
 import { GBUF, LIGHT } from './shaders/passes.js';
 import { room, layoutRoom, stepRoom, tapRoom, hitRoom, toggleLamp, FOV, FIT } from './room.js';
+import { cat } from './cat.js';
 import './sounds.js';
 import { THEMES } from './music.js';
 
@@ -47,7 +49,10 @@ function light() {
 function uniforms(p, L) {
   gl.uniform3f(p.u('uCam'), ...room.cam); gl.uniform3f(p.u('uAim'), ...room.aim);
   gl.uniform1f(p.u('uFov'), FOV); gl.uniform1f(p.u('uFit'), FIT);
-  gl.uniform1f(p.u('uCatLook'), room.look); gl.uniform1f(p.u('uLamp'), room.lampLvl);
+  gl.uniform1f(p.u('uLamp'), room.lampLvl);
+  gl.uniform3fv(p.u('uCatU'), cat.u); gl.uniform3f(p.u('uCatPos'), ...cat.pos); gl.uniform1f(p.u('uCatYaw'), cat.yaw);
+  gl.uniform1f(p.u('uCatEyes'), cat.eyes);
+  gl.uniform4f(p.u('uCatBox'), ...room.catBox); gl.uniform1f(p.u('uCatFast'), cat.moving);
   gl.uniform3f(p.u('uWinLo'), ...L.lo); gl.uniform3f(p.u('uWinHi'), ...L.hi);
   gl.uniform3f(p.u('uSunL'), ...L.sunL); gl.uniform3f(p.u('uSunC'), ...L.sunC);
 }

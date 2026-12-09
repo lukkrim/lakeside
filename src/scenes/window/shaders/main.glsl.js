@@ -15,6 +15,7 @@ export default /* glsl */ `
 uniform highp sampler2D uGA, uGB, uAcc;
 uniform vec4 uWin;            // the window opening on screen: left, top, right, bottom (scene units)
 uniform float uWinter;
+uniform float uCatEyes;       // the cat's eyes: open (awake) 0..1
 uniform vec3 uTaps[32];       // tapped drops: x, y (scene units), start time
 
 float sdBox(vec2 p, vec2 c, vec2 h){ vec2 d=abs(p-c)-h; return length(max(d,0.))+min(max(d.x,d.y),0.); }
@@ -335,7 +336,7 @@ vec3 albedo(float m, vec3 p, vec3 n){
   if(m==M_WAX) return vec3(.95,.9,.8);
   if(m==M_FLAME) return vec3(1.);
   if(m==M_GLOW) return vec3(.9);
-  if(m==M_CAT) return vec3(.07,.07,.08)*(.85+.3*h31(floor(p*300.)));
+  if(m==M_CAT) return vec3(.2,.185,.175)*(.85+.3*h31(floor(p*300.)));
   if(m==M_MUG) return abs(y-(DESK_Y+.06))<.01 ? vec3(.16,.36,.6) : vec3(.92,.9,.85);
   if(m==M_TEA) return vec3(.35,.18,.07);
   if(m==M_BOOK0) return vec3(.2,.32,.5);
@@ -362,9 +363,10 @@ void main(){
   float glow=0.;
   vec3 p, n, ind; float mat, depth, sh;
 #ifdef NOGB
-  vec2 h=march(uCam, d, 12., 200);
+  vec2 h=traceView(uCam, d);
   mat=h.y; depth= mat==M_NONE ? 40. : h.x; p=uCam+d*h.x;
-  n= mat==M_NONE ? vec3(0.) : calcNormal(p);
+  n= mat==M_NONE ? vec3(0.) : viewNormal(p, mat);
+  gCat= mat!=M_CAT;
   vec3 ll=LAMP_P-p; float ld=length(ll);
   sh= (mat!=M_NONE && dot(n,ll)>0.) ? shadowTo(p+n*.002, ll/ld, ld-.04, 30., 40) : 0.;
   // no bounced light here: the window's light by how much a surface faces it, and a little ambient
@@ -408,13 +410,19 @@ void main(){
       vec3 bc= k==0?vec3(1.,.78,.45): k==1?vec3(1.,.62,.36): k==2?vec3(1.,.9,.72):vec3(1.,.62,.56);
       col=mix(col, bc*1.4, uLights*bl); glow+=uLights*bl;
     }
-    // the cat's eyes catch the light when it looks round
-    if(mat==M_CAT && uCatLook>.3){
-      vec3 hq=catHead((p-CAT_P)/CAT_S);
-      float e=min(length(hq-vec3(-.02,.272,.07)), length(hq-vec3(.02,.272,.07)));
-      float eye=smoothstep(.011,.007,e)*sst(.3,.8,uCatLook);
-      vec3 ec=vec3(.75,1.,.4)*(.35+.65*max(uLamp, nightness()));
-      col=mix(col, ec, eye); glow+=eye*.6*max(uLamp, nightness());
+    // the cat: a dark grey tabby (darker stripes over its back and flanks, so its fur catches the
+    // lamp and candle light), its eyes open when it's awake (they show when its face is toward us)
+    if(mat==M_CAT){
+      vec3 cq=catLocal(p);
+      float st=sst(.25,.75, sin(cq.z*70.+sin(cq.x*45.)*1.2+cq.y*20.))*sst(.03,.08,cq.y);
+      col*=mix(1.,.55,st);
+      if(uCatEyes>.05){
+        vec3 hq=catHead(cq);
+        float e=min(length(hq-vec3(-.02,.002,.04)), length(hq-vec3(.02,.002,.04)));
+        float eye=smoothstep(.011,.007,e)*uCatEyes;
+        vec3 ec=vec3(.75,1.,.4)*(.35+.65*max(uLamp, nightness()));
+        col=mix(col, ec, eye); glow+=eye*.6*max(uLamp, nightness());
+      }
     }
   }
   // the window: where the ray goes out through the glass, the city in the rain, and the glass
