@@ -1,20 +1,21 @@
-// The rainy-window scene: a cosy desk in front of a big window over a city.
+// The rainy window's scene pass: colour every cell from what it sees (the G-buffer), the light
+// gathered over frames (the lamp's soft shadow, the window's light, bounced light) and its
+// material; then the moving things.
 //
-//   outside   sky (shared with the lake), three layers of buildings whose windows light up as
-//             it gets dark, a street tree that follows the seasons, rain / snow / leaves,
-//             lightning, a ledge outside the glass that gathers snow
+//   outside   painted, as before: sky (shared with the lake), three rows of buildings whose
+//             windows light up as it gets dark, a street tree that follows the seasons, rain /
+//             snow / leaves, lightning, a ledge outside the glass that gathers snow. Drawn in
+//             screen space inside the window's outline (uWin): the camera never moves, so a
+//             backdrop on the glass looks the same as one far away
 //   glass     raindrops, drops running down, drops you tapped, condensation along the bottom,
-//             frost in the corners in winter, a faint reflection of the lamp at night
-//   room      wall, wooden frame, curtain, desk with a plant, a cat, a mug and a lamp, and a
-//             string of fairy lights over the window, lit by daylight, the city and the lamp
-//
-// Layout (window, desk, objects) comes from ../room.js as uniforms.
+//             frost in the corners in winter; at night it mirrors the lamp and the warm room
+//   room      the 3D model (scene.glsl.js): the lamp and the fairy lights glow, the cat's eyes
+//             catch the light when it looks round, steam rises from the tea
 export default /* glsl */ `
-uniform vec4 uWin;            // window opening: left, top, right, bottom
-uniform float uMull, uDesk, uLamp, uLook, uWinter;
-uniform float uS;              // size of the things on the desk (smaller on narrow screens)
-uniform vec2 uPlantP, uCatP, uMugP, uLampP;
-uniform vec3 uTaps[32];       // tapped drops: x, y, start time
+uniform highp sampler2D uGA, uGB, uAcc;
+uniform vec4 uWin;            // the window opening on screen: left, top, right, bottom (scene units)
+uniform float uWinter;
+uniform vec3 uTaps[32];       // tapped drops: x, y (scene units), start time
 
 float sdBox(vec2 p, vec2 c, vec2 h){ vec2 d=abs(p-c)-h; return length(max(d,0.))+min(max(d.x,d.y),0.); }
 float fillB(float sd){ return smoothstep(PX*.6,-PX*.6,sd); }
@@ -301,204 +302,145 @@ vec3 glass(vec2 q, vec3 col, vec3 inLight){
     float fade=1.-smoothstep(11.,16.,age);
     col=mix(col, col*1.5+.06+catchL*1.4, runDrop(q, tp.x, tp.y, yh, .008, tp.z*3.1+tp.x*50.)*fade);
   }
-  // at night the glass mirrors the lamp a little
-  vec2 lr=vec2(uLampP.x-.03*uS, uDesk+.016-.25*uS);
-  col+=vec3(1.,.75,.45)*uLamp*exp(-dot(q-lr,q-lr)*260.)*.16*smoothstep(.2,.9,uNight);
   return col;
 }
 
-// ---------------------------------------------------------------- the room
-vec3 roomLight(vec2 q){
-  float dayL=uAmb*(1.-uNight)*(.5+.5*(1.-uGloom))*(1.-uClouds*.2);
-  vec2 dw=max(uWin.xy-q, q-uWin.zw); float dwin=length(max(dw,0.));
-  vec3 day=mix(gHz, vec3(1.), .55)*dayL*(.3+.7*exp(-dwin*3.2));
-  vec3 city=vec3(.2,.24,.38)*nightness()*.45*exp(-dwin*2.)+vec3(.05,.055,.08)*nightness();
-  vec2 lh=vec2(uLampP.x, uDesk+.016-.175*uS);
-  float dl=length((q-lh)*vec2(1.,1.2));
-  float up=q.y<lh.y-.01 ? .4 : 1.;                    // the shade sends most light down
-  vec3 lamp=vec3(1.,.72,.42)*uLamp*(1.3*exp(-dl*5.)*up+.42*exp(-dl*1.5));
-  vec3 flash=vec3(.55,.6,.75)*uFlash*.35*exp(-dwin*2.);
-  return day+city+lamp+flash+vec3(.05,.045,.048);
+// ---------------------------------------------------------------- materials
+vec3 albedo(float m, vec3 p, vec3 n){
+  float x=p.x, y=p.y, z=p.z;
+  if(m==M_WALL){
+    vec2 uv= abs(n.y)>.5 ? vec2(x,z) : (abs(n.x)>.5 ? vec2(z,y) : vec2(x,y));   // along the surface
+    vec3 c=vec3(.78,.72,.64)*(.95+.06*fbm3(uv*5.));
+    if(y>2.69) c*=.9;                                          // the ceiling, a touch darker
+    return c;
+  }
+  if(m==M_FLOOR){
+    float pl=floor(x/.18); float f=fract(x/.18);
+    vec3 c=vec3(.4,.28,.18)*(.8+.3*h11(pl*3.1)+.1*fbm3(vec2(x*2., z*14.)));
+    return f<.04 ? c*.6 : c;
+  }
+  if(m==M_SILL) return vec3(.86,.84,.8)*(.95+.05*fbm3(vec2(x*20.,z*20.)));
+  if(m==M_FRAME) return vec3(.38,.25,.16)*(.85+.2*fbm3(vec2(x*40.+z*30., y*3.)));
+  if(m==M_DESK){
+    float g=fbm3(vec2(x*3., z*60.))*.6+fbm3(vec2(x*1.5, z*20.))*.4;
+    vec3 c=vec3(.56,.38,.22)*(.75+.45*g);
+    return z<1.09 || y<DESK_Y-.06 ? c*.75 : c;               // the apron and legs a little darker
+  }
+  if(m==M_CURTAIN) return vec3(.52,.13,.1)*(.92+.08*fbm3(vec2(x*30.,y*2.)));
+  if(m==M_ROD) return vec3(.25,.2,.15);
+  if(m==M_WIRE) return vec3(.1);
+  if(m==M_BULB) return vec3(1.,.85,.55);
+  if(m==M_BRASS) return vec3(.62,.48,.24);
+  if(m==M_SHADE) return vec3(.95,.88,.72);
+  if(m==M_WAX) return vec3(.95,.9,.8);
+  if(m==M_FLAME) return vec3(1.);
+  if(m==M_GLOW) return vec3(.9);
+  if(m==M_CAT) return vec3(.07,.07,.08)*(.85+.3*h31(floor(p*300.)));
+  if(m==M_MUG) return abs(y-(DESK_Y+.06))<.01 ? vec3(.16,.36,.6) : vec3(.92,.9,.85);
+  if(m==M_TEA) return vec3(.35,.18,.07);
+  if(m==M_BOOK0) return vec3(.2,.32,.5);
+  if(m==M_BOOK1) return vec3(.62,.5,.3);
+  if(m==M_BOOK2) return vec3(.55,.18,.14);
+  if(m==M_PAPER) return (abs(fract((z-1.2)*40.)-.5)<.06 && abs(x+.02)<.17) ? vec3(.7,.75,.85) : vec3(.94,.92,.86);
+  if(m==M_PENCIL) return vec3(.95,.7,.15);
+  if(m==M_POT) return vec3(.72,.4,.26)*(.85+.2*fbm3(vec2(x*30.,y*30.)));
+  if(m==M_LEAF) return vec3(.2,.42,.18)*(.7+.5*h31(floor(p*80.)));
+  return vec3(.5);
 }
 
+// ---------------------------------------------------------------- main
 void main(){
   W=uGrid.x; H=uGrid.y; R=W/H; PX=1./H;
-  ivec2 c=ivec2(int(gl_FragCoord.x), int(H)-1-int(gl_FragCoord.y));
-  vec2 cf=vec2(c), q=(cf+.5)/H;
+  ivec2 px=ivec2(gl_FragCoord.xy);
+  vec2 cf=vec2(floor(gl_FragCoord.x), H-1.-floor(gl_FragCoord.y)), q=(cf+.5)/H;
   float cm=uClouds*.7, grey=mix(.62,.07,uNight);
   gTop=mix(uSkyTop, vec3(grey*.82,grey*.86,grey*.92), cm);
   gHz=mix(uSkyHz, vec3(grey,grey*1.02,grey*1.05), cm*.85);
   gSunDir=normalize(uSunDir);
   gSunStr=uSunVis*(1.-uClouds*.85)*(1.-uGloom)*smoothstep(-1.,5.,uSunEl);
-
+  vec3 d=camRay(cf, uGrid);
   float glow=0.;
-  vec3 light=roomLight(q);
-  vec3 col;
-  float fw=.022;
-  vec2 wc=(uWin.xy+uWin.zw)*.5;
-  float transY=uWin.y+(uWin.w-uWin.y)*.36;
-  bool inOpen=q.x>uWin.x && q.x<uWin.z && q.y>uWin.y && q.y<uWin.w;
-  float bar=0.;
-  if(inOpen){
-    if(uMull>.5) bar=max(bar, fillB(abs(q.x-wc.x)-.006));
-    bar=max(bar, fillB(abs(q.y-transY)-.005));
+  vec3 p, n, ind; float mat, depth, sh;
+#ifdef NOGB
+  vec2 h=march(uCam, d, 12., 200);
+  mat=h.y; depth= mat==M_NONE ? 40. : h.x; p=uCam+d*h.x;
+  n= mat==M_NONE ? vec3(0.) : calcNormal(p);
+  vec3 ll=LAMP_P-p; float ld=length(ll);
+  sh= (mat!=M_NONE && dot(n,ll)>0.) ? shadowTo(p+n*.002, ll/ld, ld-.04, 30., 40) : 0.;
+  // no bounced light here: the window's light by how much a surface faces it, and a little ambient
+  vec3 tw=normalize(vec3(0.,(WY0+WY1)*.5,GZ)-p);
+  ind=windowRad(tw)*(.25+.75*max(dot(n,tw),0.))*.5/(1.+.3*length(vec3(0.,1.7,GZ)-p)) + vec3(.02,.018,.02)+LAMP_C*uLamp*.012 + candleLight(p,n)*.4;
+#else
+  vec4 A=texelFetch(uGA,px,0), B=texelFetch(uGB,px,0), acc=texelFetch(uAcc,px,0);
+  mat= A.w<.5 ? M_NONE : A.w; p=A.xyz; n=B.xyz; depth= mat==M_NONE ? 40. : B.w;
+  sh=acc.a;
+  // the gathered light, smoothed over neighbouring cells on the same surface (same facing,
+  // similar distance), so the few rays per frame don't show as speckle or shimmer
+  ind=vec3(0.); float ws=0.;
+  for(int j=-2;j<=2;j++) for(int i=-2;i<=2;i++){
+    ivec2 c=clamp(px+ivec2(i,j), ivec2(0), ivec2(int(uGrid.x)-1, int(uGrid.y)-1));
+    vec4 Bq=texelFetch(uGB,c,0);
+    if(Bq.w<0.) continue;
+    float w=pow(max(dot(Bq.xyz,n),0.),12.)*exp(-abs(Bq.w-B.w)/(.04*B.w+.02))*exp(-float(i*i+j*j)*.18);
+    ind+=texelFetch(uAcc,c,0).rgb*w; ws+=w;
   }
-  if(inOpen && bar<.99){
-    col=glass(q, outside(q, glow), light);
-  } else {
-    // wallpaper: faint stripes
-    vec3 wall=vec3(.5,.43,.38)*(.93+.07*step(.5,fract(q.x*28.)))*(.9+.15*vn(q*H*.35));
-    col=wall*light;
-  }
-  // window frame + bars
-  float frame=fillB(sdBox(q, wc, (uWin.zw-uWin.xy)*.5+fw))*(1.-float(inOpen));
-  frame=max(frame, bar);
-  if(frame>0.){
-    vec3 wood=vec3(.42,.27,.17)*(.8+.35*fbm3(vec2(q.x*40., q.y*220.)));
-    col=mix(col, wood*light*1.1, frame);
-  }
-  // inner sill: a ledge under the window
-  float sill=fillB(sdBox(q, vec2(wc.x, uWin.w+fw+.012), vec2((uWin.z-uWin.x)*.5+fw+.03, .012)));
-  col=mix(col, vec3(.55,.38,.25)*light*mix(1.15,.8,smoothstep(uWin.w+fw, uWin.w+fw+.024, q.y)), sill);
-
-  // curtain on the left (and the right on wide screens), hanging from a rod
-  float rodY=uWin.y-fw-.03;
-  float rod=fillB(abs(q.y-rodY)-.004)*step(uWin.x-.22, q.x)*step(q.x, uWin.z+.22);
-  float cur=0.;
-  float edgeL=uWin.x+.05+.018*sin(q.y*9.+1.);
-  if(q.x<edgeL && q.x>uWin.x-.2 && q.y>rodY && q.y<uDesk-.015) cur=1.;
-  if(R>1. && q.x>uWin.z-.05-.018*sin(q.y*9.) && q.x<uWin.z+.2 && q.y>rodY && q.y<uDesk-.015) cur=1.;
-  if(cur>0.){
-    float fold=.7+.32*sin((q.x-uWin.x)*95.+sin(q.y*6.)*1.6);
-    col=vec3(.5,.22,.19)*fold*light*1.05;
-  }
-  col=mix(col, vec3(.15,.12,.1)*light, rod);
-
-  // desk
-  float dt=uDesk-.012, df=uDesk+.05;
-  if(q.y>dt){
-    float topS=step(q.y,df);
-    vec3 wood=vec3(.47,.3,.19)*(.82+.3*fbm3(vec2(q.x*8., q.y*160.)));
-    vec3 front=vec3(.27,.16,.1)*(.85+.2*fbm3(vec2(q.x*6., q.y*90.)));
-    col=mix(front, wood, topS)*light;
-    col*=1.+.25*smoothstep(df-.004, df, q.y)*topS;      // bright front edge
-  }
-  float by=uDesk+.016;     // where things stand
-
-  // plant
-  if(uPlantP.x>0.){
-    vec2 pp=vec2(uPlantP.x, by);
-    vec2 q0=q; q=pp+(q-pp)/uS;
-    float pot=step(q.y,pp.y)*step(pp.y-.05,q.y)*step(abs(q.x-pp.x), .021+(pp.y-q.y)*.14);
-    col=mix(col, vec3(.62,.32,.2)*light*(.85+.3*smoothstep(pp.x+.02,pp.x-.02,q.x)), pot);
-    col=mix(col, vec3(.5,.26,.16)*light, step(q.y,pp.y-.044)*step(pp.y-.052,q.y)*step(abs(q.x-pp.x),.029));
-    for(int i=0;i<8;i++){
-      float a=-1.2+float(i)*.34+.08*sin(float(i)*5.);
-      float L=.07+.04*h11(float(i)*2.1);
-      vec2 b0=pp+vec2(0.,-.05), tip=b0+vec2(sin(a)*1.15, -cos(a))*L;
-      float lm=spike(q, b0, tip, .011);
-      vec3 lc=mix(vec3(.16,.34,.13), vec3(.34,.56,.22), h11(float(i)*7.3))*light*1.2;
-      col=mix(col, lc, lm);
+  ind= ws>0. ? ind/ws : acc.rgb;
+#endif
+  vec3 col=vec3(.02);
+  if(mat!=M_NONE){
+    vec3 al=albedo(mat,p,n);
+    // lightning lights everything facing the window
+    vec3 tw2=normalize(vec3(0.,1.7,GZ)-p);
+    vec3 flash=vec3(.55,.6,.75)*uFlash*1.2*max(dot(n,tw2),0.)/(1.+length(vec3(0.,1.7,GZ)-p));
+    vec3 L=lampLight(p,n)*sh + ind*2.7 + fairyLight(p,n) + flash + vec3(.04,.036,.04);
+    col=al*L;
+    // the lamp: the bulb, and the linen shade glowing when it's on
+    if(mat==M_GLOW){ col=mix(vec3(.25,.24,.22)*(.2+ind), vec3(1.,.93,.75)*1.6, uLamp); glow+=uLamp; }
+    if(mat==M_SHADE){ col=mix(col, vec3(1.,.78,.5)*(.85+.5*sst(1.33,1.2,p.y)), uLamp*.92); glow+=uLamp*.6; }
+    // the candle: its wax glows a little near the flame, and the flame flickers
+    float fl=.85+.1*sin(uT*9.1)+.05*sin(uT*23.7+1.3);
+    if(mat==M_WAX) col+=vec3(1.,.6,.28)*uLights*.35*sst(.03,.1,p.y-DESK_Y)*fl;
+    if(mat==M_FLAME){ col=mix(vec3(.15), mix(vec3(1.,.55,.18), vec3(1.,.95,.75), sst(.0,.012,p.y-FLAME_P.y+.012))*1.6*fl, uLights); glow+=uLights*fl; }
+    // the fairy lights, each twinkling slowly on its own
+    if(mat==M_BULB && uLights>.01){
+      float bi=floor(p.x/.16+.5);
+      float bl=(.65+.35*sin(uT*1.3+bi*1.9))*(1.+.4*uBeat); int k=int(mod(bi+8.,4.));
+      vec3 bc= k==0?vec3(1.,.78,.45): k==1?vec3(1.,.62,.36): k==2?vec3(1.,.9,.72):vec3(1.,.62,.56);
+      col=mix(col, bc*1.4, uLights*bl); glow+=uLights*bl;
     }
-    q=q0;
-  }
-
-  // mug with steam
-  {
-    vec2 mp=vec2(uMugP.x, by);
-    vec2 q0=q; q=mp+(q-mp)/uS;
-    float body=fillB(sdBox(q, mp+vec2(0.,-.024), vec2(.019,.024)));
-    float handle=fillB(abs(length((q-(mp+vec2(.024,-.026)))*vec2(1.,.9))-.011)-.0035)*step(mp.x+.019,q.x);
-    vec3 mc=vec3(.86,.8,.7)*light*(.8+.35*smoothstep(mp.x+.02,mp.x-.02,q.x));
-    col=mix(col, mc, max(body,handle));
-    col=mix(col, vec3(.22,.13,.08)*light, fillB(sdBox(q, mp+vec2(0.,-.046), vec2(.016,.0025))));
-    float s=fbm3(vec2(q.x*55., q.y*26.+uT*.9));
-    float colm=exp(-pow((q.x-mp.x-.007*sin(q.y*45.+uT*1.3))/.011,2.));
-    float steam=colm*smoothstep(.48,.75,s)*smoothstep(mp.y-.17,mp.y-.08,q.y)*smoothstep(mp.y-.045,mp.y-.06,q.y);
-    col=mix(col, vec3(.92,.9,.88)*(.3+.7*luma(light)), steam*.35);
-    q=q0;
-  }
-
-  // the cat, sitting with its back to us, watching the rain
-  {
-    vec2 cp=vec2(uCatP.x, by);
-    vec2 q0=q; q=cp+(q-cp)/uS;
-    float lk=uLook;
-    // a round head, wider than the neck, with the crown showing between two triangular ears
-    vec2 hc=cp+vec2(lk*.008,-.106);
-    float cat=max(max(ell(q, cp+vec2(0.,-.044), vec2(.042,.046)), ell(q, cp+vec2(0.,-.017), vec2(.05,.019))),
-                  max(ell(q, cp+vec2(0.,-.078), vec2(.022,.02)), ell(q, hc, vec2(.031,.03))));
-    float twitch=lk*.006*sin(uT*18.);
-    cat=max(cat, spike(q, hc+vec2(-.018,-.016), hc+vec2(-.035,-.049), .014));
-    cat=max(cat, spike(q, hc+vec2(.018,-.016), hc+vec2(.035+twitch,-.049), .014));
-    float sw=sin(uT*.8)*.5+.5;
-    float t1, t2;
-    float tail=min(sdSeg(q, cp+vec2(.035,-.007), cp+vec2(.085,-.005), t1)-.0065,
-                   sdSeg(q, cp+vec2(.085,-.005), cp+vec2(.102+sw*.01,-.032-sw*.008), t2)-.006);
-    cat=max(cat, fillB(tail));
-    if(cat>0.){
-      vec3 cc=vec3(.05,.045,.05)*(.6+.4*luma(light));
-      // rim light from the window along the top edges
-      // (only the shoulders catch it: the head stays as black as the body so it reads against
-      // a bright window)
-      // (a thin ring on the body's own edge: outside it, the head and ears stay black)
-      float bd=length((q-(cp+vec2(0.,-.044)))/vec2(.042,.046));
-      float rim=smoothstep(.88,.97,bd)*smoothstep(1.03,.97,bd)*step(q.y,cp.y-.05)*step(.024, abs(q.x-cp.x));
-      vec3 winL=mix(gHz, vec3(1.), .4)*(uAmb*(1.-uNight)*.6+nightness()*.18);
-      cc+=winL*clamp(rim,0.,1.)*.4;
-      col=mix(col, cc, cat);
-      // when it looks round you can see its eyes catch the light
-      if(lk>.5){
-        float e=max(ell(q, hc+vec2(.004,.002), vec2(.0045,.0032)), ell(q, hc+vec2(.02,.003), vec2(.004,.003)));
-        col=mix(col, vec3(.8,1.,.45)*(.3+.7*max(uLamp,nightness())), e*(lk-.5)*2.);
-        glow+=e*(lk-.5)*.6*max(uLamp,nightness());
-      }
-    }
-    q=q0;
-  }
-
-  // the lamp
-  {
-    vec2 lp=vec2(uLampP.x, by);
-    vec2 q0=q; q=lp+(q-lp)/uS;
-    float base=ell(q, lp+vec2(0.,-.006), vec2(.045,.01));
-    float pole=fillB(abs(q.x-lp.x)-.0035)*step(lp.y-.2,q.y)*step(q.y,lp.y-.01);
-    vec3 metal=vec3(.18,.15,.13)*light*1.2;
-    col=mix(col, metal, max(base,pole));
-    float sy0=lp.y-.275, sy1=lp.y-.195;
-    float hw=mix(.04,.07,clamp((q.y-sy0)/(sy1-sy0),0.,1.));
-    float shade=step(sy0,q.y)*step(q.y,sy1)*step(abs(q.x-lp.x),hw);
-    if(shade>0.){
-      float inner=smoothstep(sy0,sy1,q.y);
-      vec3 off=vec3(.62,.5,.36)*light*.9;
-      vec3 on=vec3(.95,.7,.42)*(.7+.35*inner);
-      col=mix(off, on, uLamp);
-      glow+=uLamp*(.5+.4*inner);
-    }
-    float bulb=ell(q, lp+vec2(0.,-.192), vec2(.022,.006));
-    col=mix(col, vec3(1.,.93,.75)*1.15, bulb*uLamp); glow+=bulb*uLamp*.8;
-    q=q0;
-  }
-
-  // fairy lights strung across the top of the window
-  if(uLights>.01){
-    float x0=uWin.x-.04, x1=uWin.z+.04;
-    if(q.x>x0 && q.x<x1){
-      float sag=rodY+.012+.04*sin((q.x-x0)/(x1-x0)*3.1416);
-      col=mix(col, vec3(.08,.07,.06), fillB(abs(q.y-sag)-.0015)*.8);
-      float sp=.045, bi=floor((q.x-x0)/sp);
-      float bx=x0+(bi+.5)*sp, bys=rodY+.012+.04*sin((bx-x0)/(x1-x0)*3.1416)+.008;
-      float d=length(q-vec2(bx,bys));
-      float bl=(.65+.35*sin(uT*1.3+bi*1.9))*(1.+.4*uBeat); int m=int(mod(bi,4.));
-      vec3 bc= m==0?vec3(1.,.78,.45): m==1?vec3(1.,.62,.36): m==2?vec3(1.,.9,.72):vec3(1.,.62,.56);
-      float bm=smoothstep(.0065,.003,d);
-      col=mix(col, bc*1.3, uLights*bl*bm);
-      col+=bc*uLights*bl*.1*exp(-d*55.);
-      glow+=uLights*bl*bm;
+    // the cat's eyes catch the light when it looks round
+    if(mat==M_CAT && uCatLook>.3){
+      vec3 hq=catHead((p-CAT_P)/CAT_S);
+      float e=min(length(hq-vec3(-.02,.272,.07)), length(hq-vec3(.02,.272,.07)));
+      float eye=smoothstep(.011,.007,e)*sst(.3,.8,uCatLook);
+      vec3 ec=vec3(.75,1.,.4)*(.35+.65*max(uLamp, nightness()));
+      col=mix(col, ec, eye); glow+=eye*.6*max(uLamp, nightness());
     }
   }
-
-  col*=1.18; vec3 kn=step(vec3(.82),col); col=mix(col, .82+(col-.82)/(1.+(col-.82)*2.5), kn);
+  // the window: where the ray goes out through the glass, the city in the rain, and the glass
+  float tg=(GZ-uCam.z)/d.z;
+  vec3 gp=uCam+d*tg;
+  if(abs(gp.x)<WX && gp.y>WY0 && gp.y<WY1 && (mat==M_NONE || depth>tg+.01)){
+    float nt=nightness();
+    vec3 inL=vec3(1.,.72,.42)*uLamp*.35+mix(gHz,vec3(1.),.5)*uAmb*(1.-uNight)*.5;
+    vec3 c2=glass(q, outside(q, glow), inL);
+    // at night the glass mirrors the room: the lamp, and its warm light
+    vec3 rd=reflect(d, vec3(0.,0.,-1.));
+    vec3 lp=LAMP_P-gp; float along=dot(lp,rd); float dd=length(lp-rd*along);
+    c2+=vec3(1.,.75,.45)*uLamp*exp(-dd*dd*70.)*.3*nt*step(0.,along);
+    c2+=vec3(.5,.34,.2)*uLamp*.05*nt;
+    col=c2;
+  }
+  // steam rising from the tea
+  float tm=(MUG_P.z-uCam.z)/d.z; vec3 sm=uCam+d*tm;
+  float hgt=sm.y-(DESK_Y+.1);
+  if(tm<depth && hgt>0. && hgt<.24){
+    float sx=sm.x-MUG_P.x-.02*sin(hgt*16.-uT*1.4)*hgt*5.-.006*sin(uT*.7);
+    float wisp=sst(.008+hgt*.05,0.,abs(sx))*sst(.24,.03,hgt)*(.5+.5*sin(hgt*45.-uT*2.6-sx*150.));
+    col=mix(col, vec3(.92,.9,.88)*(.35+.65*luma(col*3.+.1)), clamp(wisp,0.,1.)*.32);
+  }
+  col=col/(1.+max(col-.7,0.)*1.6);
+  col*=1.08; vec3 kn=step(vec3(.82),col); col=mix(col, .82+(col-.82)/(1.+(col-.82)*2.5), kn);
   o=vec4(clamp(col,0.,1.), clamp(glow,0.,1.));
 }
 `;

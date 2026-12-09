@@ -9,7 +9,8 @@
 //   sounds.js               the sea, gulls, the wind chime and the lamp's click
 //   music.js                its theme music: siesta, harbour, evening
 // Without float render targets (rare) it falls back to a single pass with simpler light.
-import { gl, program, tex, fbo } from '../../render/gl.js';
+import { gl, program } from '../../render/gl.js';
+import { makeAccum } from '../../render/accum.js';
 import { begin, shared } from '../../render/pass.js';
 import { G } from '../../state/grid.js';
 import { P } from '../../state/params.js';
@@ -22,9 +23,8 @@ import { THEMES } from './music.js';
 const CAM = [.25, 1.55, -.55], LOOK = [.05, 1.18, 4.0], FOV = 1.12;
 const LAMP = [-2.0, 2.25, 2.25];
 
-let prog = null, progG = null, progL = null, floatOK = false;
-const T = {};                  // G-buffer and the two light buffers (ping-pong)
-let cur = 0, frame = 0, dirty = true;
+let prog = null, progG = null, progL = null;
+const acc = makeAccum();       // G-buffer and the running average of light (../../render/accum.js)
 // gust: how hard the breeze is blowing now; kick: a tap's push, which the gust swells toward and
 // then dies away with; sway: where the curtain's wave is (it speeds up in a gust but never jumps)
 const st = { lampOn: store.get('terraceLamp', true) !== false, lamp: 0, gust: 0, kick: 0, sway: 0 };
@@ -73,8 +73,6 @@ function sceneUniforms(p, L) {
   gl.uniform3f(p.u('uSkyLo'), ...L.lo); gl.uniform3f(p.u('uSkyHi'), ...L.hi);
 }
 
-function bindTex(p, name, unit, t) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(p.u(name), unit); }
-function into(f) { gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.viewport(0, 0, G.W, G.H); }
 
 // Where a point in the room shows on screen (scene units: x 0..R, y 0..1 down), for taps.
 function project(pt) {
@@ -98,25 +96,13 @@ export default {
   themes: THEMES,
   tip: 'click the lamp to switch it, anywhere else for a breeze',
   init() {
-    floatOK = !!gl.getExtension('EXT_color_buffer_float');
-    if (floatOK) {
+    if (acc.init()) {
       try { prog = program(FS); progG = program(GBUF); progL = program(LIGHT); }
-      catch (e) { floatOK = false; }
+      catch (e) { acc.ok = false; }
     }
-    if (!floatOK) prog = program(FALLBACK);
+    if (!acc.ok) prog = program(FALLBACK);
   },
-  resize() {
-    if (!floatOK) return;
-    for (const k of ['gA', 'gB', 'a0', 'a1']) if (T[k]) gl.deleteTexture(T[k]);
-    for (const k of ['fA', 'fB', 'f0', 'f1']) if (T[k]) gl.deleteFramebuffer(T[k]);
-    T.gA = tex(G.W, G.H, gl.RGBA32F, gl.RGBA, gl.FLOAT, gl.NEAREST); T.fA = fbo(T.gA);
-    T.gB = tex(G.W, G.H, gl.RGBA32F, gl.RGBA, gl.FLOAT, gl.NEAREST); T.fB = fbo(T.gB);
-    T.a0 = tex(G.W, G.H, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, gl.NEAREST); T.f0 = fbo(T.a0);
-    T.a1 = tex(G.W, G.H, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, gl.NEAREST); T.f1 = fbo(T.a1);
-    gl.clearColor(0, 0, 0, 0);
-    for (const f of [T.f0, T.f1]) { gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.clear(gl.COLOR_BUFFER_BIT); }
-    dirty = true; frame = 0;
-  },
+  resize() { acc.resize(); },
   step(dt) {
     st.kick *= Math.exp(-dt * .5);
     st.gust += (st.kick - st.gust) * Math.min(1, dt * 2.5);
@@ -131,26 +117,13 @@ export default {
   space() { gust(); },
   draw(t) {
     const L = light();
-    if (floatOK) {
-      if (dirty) {
-        gl.useProgram(progG); shared(progG, t); sceneUniforms(progG, L);
-        into(T.fA); gl.uniform1i(progG.u('uWhich'), 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
-        into(T.fB); gl.uniform1i(progG.u('uWhich'), 1); gl.drawArrays(gl.TRIANGLES, 0, 3);
-        dirty = false; frame = 0;
-      }
-      // one more sample of shadow and bounced light into the running average
-      const prev = cur, next = 1 - cur;
-      gl.useProgram(progL); shared(progL, t); sceneUniforms(progL, L);
-      into(next ? T.f1 : T.f0);
-      bindTex(progL, 'uGA', 0, T.gA); bindTex(progL, 'uGB', 1, T.gB); bindTex(progL, 'uPrev', 2, prev ? T.a1 : T.a0);
-      gl.uniform1f(progL.u('uFrame'), frame % 4096);
-      gl.uniform1f(progL.u('uWI'), Math.max(1 / (frame + 1), .025));
-      gl.uniform1f(progL.u('uWS'), Math.max(1 / (frame + 1), .12));
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-      cur = next; frame++;
+    const set = p => { shared(p, t); sceneUniforms(p, L); };
+    if (acc.ok) {
+      acc.gbuffer(progG, set);
+      acc.light(progL, set);       // one more sample of shadow and bounced light
     }
-    begin(prog); shared(prog, t); sceneUniforms(prog, L);
-    if (floatOK) { bindTex(prog, 'uGA', 0, T.gA); bindTex(prog, 'uGB', 1, T.gB); bindTex(prog, 'uAcc', 2, cur ? T.a1 : T.a0); }
+    begin(prog); set(prog);
+    if (acc.ok) acc.bind(prog);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   },
 };

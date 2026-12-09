@@ -4,8 +4,10 @@ A lofi ASCII room: a rope swing under an old tree over a lake, with forest and m
 behind. Seasons, weather and time of day are selectable; music and ambience are generated
 live in the browser.
 
-There's a second hand-built scene, the **rainy window**: a cosy desk in front of a big window
-over a city, with a cat watching the rain, a mug, a plant and a lamp. It follows the same
+There's a second scene, the **rainy window**: a cosy desk under a deep window over a city, with
+a cat on the sill watching the rain, a mug of tea, books, a plant, a lamp and a candle. Like the terrace it's
+a real 3D room drawn by the GPU (the lamp throws a cone of light and soft shadows, a candle
+warms the other side at night, the window's grey daylight or the city's glow fills the rest); the city outside stays painted. It follows the same
 season, weather and time of day (frost on the glass in winter, a street tree that blossoms,
 fills out, turns and goes bare, office windows lighting up at dusk). Tap the lamp to switch it,
 the cat to make it look round, or the glass to send a drop running down. Pick scenes from the
@@ -119,16 +121,19 @@ src/
         shadows.glsl.js shadows that follow the sun (canopy, trunk, swing seat)
         main.glsl.js    puts the layers together
     window/             the rainy window
-      index.js          draws it; taps go to the lamp, the cat or the glass
-      room.js           layout (fits any screen); the lamp, the cat, drops you tap onto the glass
+      index.js          runs its three passes; what the window lets in (daylight, city, sun)
+      room.js           the camera (fits any screen); the lamp, the cat, drops you tap onto the glass
       sounds.js         rain on the glass, drips, the city's hum, the lamp's click
       music.js          its theme music: rainy day, late night, café (felt piano, brushes, music box)
       thumb.jpg         gallery thumbnail
       shaders/
-        frag.js         joins the shared pieces with main.glsl.js
-        main.glsl.js    skyline, street tree, glass, room, desk, lamp, cat
+        scene.glsl.js   the room as distance fields: walls, window, desk, lamp, cat, curtains...
+        passes.js       what each cell sees, and each frame one more sample of the lamp's soft
+                        shadow, the window's light and bounced light into a running average
+        main.glsl.js    colours, the painted city and street tree, the glass, steam
+        frag.js         joins the pieces (and a simpler fallback without float textures)
     terrace/            the terrace (a 3D scene)
-      index.js          runs its three passes; the camera, light from the sun / moon, taps
+      index.js          runs its three passes (render/accum.js); the camera, sun / moon, taps
       sounds.js         the sea below, gulls, the wind chime, the lamp's click
       music.js          its theme music: siesta, harbour, evening
       thumb.jpg         gallery thumbnail
@@ -156,6 +161,7 @@ src/
     atlas.js            ASCII character ramp texture
     renderer.js         render targets; the scene -> bloom -> display passes
     pass.js             what every scene's draw() uses: start the pass, shared uniforms
+    accum.js            the 3D scenes' buffers: what each cell sees, and the running average of light
     smoothness.js       lowers detail if the machine can't keep up (and backs off if that doesn't help)
     shaders/
       common.glsl.js    uniforms + noise helpers

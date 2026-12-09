@@ -1,17 +1,56 @@
-// The rainy window: a cosy desk in front of a big window over a city.
-//   room.js     layout (fits any screen) and the lamp, the cat and drops you tap onto the glass
-//   sounds.js   rain on the glass, drips, the city's hum, the lamp's click
-//   music.js    its theme music: rainy day, late night, café (felt piano, brushes)
-//   shaders/    the scene pass (frag.js joins the shared sky and particles with main.glsl.js)
+// The rainy window: a cosy desk under a deep window over a city in the rain. Like the terrace,
+// the room is a real 3D model drawn by the GPU every frame; the city outside stays painted.
+//   room.js               the camera (fits any screen), and the lamp, the cat and the drops you
+//                         tap onto the glass
+//   shaders/scene.glsl.js the model (distance fields), materials, ray marching, the lights
+//   shaders/passes.js     GBUF: what each cell sees; LIGHT: each frame one more sample of the
+//                         lamp's soft shadow, the window's light and bounced light
+//   shaders/main.glsl.js  the scene pass: colours, the painted city, the glass, steam
+//   sounds.js             rain on the glass, drips, the city's hum, the lamp's click
+//   music.js              its theme music: rainy day, late night, café (felt piano, brushes)
+// Without float render targets (rare) it falls back to a single pass with simpler light.
 import { gl, program } from '../../render/gl.js';
+import { makeAccum } from '../../render/accum.js';
 import { begin, shared } from '../../render/pass.js';
 import { P } from '../../state/params.js';
-import FS from './shaders/frag.js';
-import { room, layoutRoom, stepRoom, tapRoom, hitRoom, toggleLamp } from './room.js';
+import FS, { FALLBACK } from './shaders/frag.js';
+import { GBUF, LIGHT } from './shaders/passes.js';
+import { room, layoutRoom, stepRoom, tapRoom, hitRoom, toggleLamp, FOV, FIT } from './room.js';
 import './sounds.js';
 import { THEMES } from './music.js';
 
-let prog = null;
+let prog = null, progG = null, progL = null;
+const acc = makeAccum();
+
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const rad = Math.PI / 180;
+
+// What comes in through the window, worked out once a frame from the eased look P: the grey
+// daylight (or the city's glow at night) near the bottom and top of the glass, and the sun.
+function light() {
+  const night = ss(.05, .85, P.night + (1 - P.sunVis) * .35);
+  const cm = P.clouds * .7, grey = .62 + (.07 - .62) * P.night;
+  const hz = P.skyHz.map((c, i) => c + ([grey, grey * 1.02, grey * 1.05][i] - c) * cm * .85);
+  const top = P.skyTop.map((c, i) => c + ([grey * .82, grey * .86, grey * .92][i] - c) * cm);
+  const day = P.amb * (1 - P.night) * (.5 + .5 * (1 - P.gloom)) * (1 - P.clouds * .2);
+  // (the city's glow at night: warm low down where the streets are, blue-grey above)
+  const lo = hz.map((c, i) => c * day * 2.3 + [.36, .29, .4][i] * night + [.04, .04, .05][i]);
+  const hi = top.map((c, i) => c * day * 1.9 + [.14, .15, .26][i] * night + [.03, .03, .04][i]);
+  // the sun, facing out of the window like the terrace faces the sea
+  const az = ((P.sunP - .5) / .42) * 95 * rad, el = P.sunEl * rad;
+  const sunL = [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)];
+  const sunStr = P.sunVis * (1 - P.clouds * .85) * (1 - P.gloom) * ss(-1, 5, P.sunEl);
+  return { lo, hi, sunL, sunC: P.sun.map(c => c * sunStr * 1.4) };
+}
+
+function uniforms(p, L) {
+  gl.uniform3f(p.u('uCam'), ...room.cam); gl.uniform3f(p.u('uAim'), ...room.aim);
+  gl.uniform1f(p.u('uFov'), FOV); gl.uniform1f(p.u('uFit'), FIT);
+  gl.uniform1f(p.u('uCatLook'), room.look); gl.uniform1f(p.u('uLamp'), room.lampLvl);
+  gl.uniform3f(p.u('uWinLo'), ...L.lo); gl.uniform3f(p.u('uWinHi'), ...L.hi);
+  gl.uniform3f(p.u('uSunL'), ...L.sunL); gl.uniform3f(p.u('uSunC'), ...L.sunC);
+}
 
 export default {
   id: 'window', name: 'rainy window', blurb: 'a cosy desk by a city window',
@@ -19,24 +58,31 @@ export default {
   look: { season: 'auto', weather: 'rain', time: 'auto', vibe: 'rainy', lights: true },
   stats: ['flakes'],
   themes: THEMES,                    // its theme music (music.js)
-  init() { prog = program(FS); },
-  resize() { layoutRoom(); },
+  init() {
+    if (acc.init()) {
+      try { prog = program(FS); progG = program(GBUF); progL = program(LIGHT); }
+      catch (e) { acc.ok = false; }
+    }
+    if (!acc.ok) prog = program(FALLBACK);
+  },
+  resize() { layoutRoom(); acc.resize(); },
   step(dt, t) { stepRoom(dt, t); },
   tap(x, y, t) { return !!tapRoom(x, y, t); },
   hover(x, y) { return !!hitRoom(x, y); },  // shows a hand over the lamp, the cat and the glass
   tip: 'click the lamp, the cat or the window',
   space() { toggleLamp(); },
   draw(t) {
-    const p = prog;
-    begin(p);
-    shared(p, t);
-    gl.uniform4f(p.u('uWin'), ...room.win);
-    gl.uniform1f(p.u('uMull'), room.mull); gl.uniform1f(p.u('uDesk'), room.desk);
-    gl.uniform1f(p.u('uLamp'), room.lampLvl); gl.uniform1f(p.u('uLook'), room.look);
-    gl.uniform1f(p.u('uWinter'), P.winter); gl.uniform1f(p.u('uS'), room.scale);
-    gl.uniform2f(p.u('uPlantP'), ...room.plant); gl.uniform2f(p.u('uCatP'), ...room.cat);
-    gl.uniform2f(p.u('uMugP'), ...room.mug); gl.uniform2f(p.u('uLampP'), ...room.lamp);
-    gl.uniform3fv(p.u('uTaps'), room.taps);
+    const L = light();
+    const set = p => { shared(p, t); uniforms(p, L); };
+    if (acc.ok) {
+      acc.gbuffer(progG, set, room.catBox);   // all of it after a resize; then just the cat
+      acc.light(progL, set, .018);
+    }
+    begin(prog); set(prog);
+    gl.uniform4f(prog.u('uWin'), ...room.win);
+    gl.uniform1f(prog.u('uWinter'), P.winter);
+    gl.uniform3fv(prog.u('uTaps'), room.taps);
+    if (acc.ok) acc.bind(prog);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   },
 };
