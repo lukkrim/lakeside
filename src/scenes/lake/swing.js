@@ -23,9 +23,9 @@ export function stepSwing(dt, t) {
   const sign = Math.sign(swingS.w);
   if (sign !== swingS.lastSign) { swingS.lastSign = sign; const amp = Math.abs(swingS.th) * 180 / Math.PI; if (amp > 5 && Sound.running) creak(Math.min(1, (amp - 5) / 10)); }
 }
-export function pushSwing(xNorm) {
-  const sx = G.swing ? (G.swing.pivot[0] + Math.sin(swingS.th) * G.swing.L) / G.R : 0.5;
-  swingS.w += (xNorm < sx ? 1 : -1) * 0.26;
+// A push from a tap (anywhere) or the space bar: along the way it's already moving.
+export function pushSwing() {
+  swingS.w += (Math.sign(swingS.w) || 1) * 0.26;
   push();
 }
 export const birds = []; let birdTimer = 6;

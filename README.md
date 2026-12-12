@@ -4,6 +4,14 @@ A lofi ASCII room: a rope swing under an old tree over a lake, with forest and m
 behind. Seasons, weather and time of day are selectable; music and ambience are generated
 live in the browser.
 
+The lakeside is a real 3D scene drawn by the GPU: an old tree (a branching skeleton of trunk,
+roots, limbs, branches and twigs, with leaf clumps and hanging vines) on a grassy bank with
+wildflowers, bushes and lupines; reeds, cattails and lily pads in the shallows, a rowboat tied
+to a post, two ducks paddling by. The lake mirrors it all, with ripples, rain rings and a fish
+rising now and then; the far shore, the mountains and the sky are painted. The tree fills out,
+turns and goes bare with the seasons; sun rays break through the leaves; fairy lights and
+fireflies come out at night. Tap anywhere to push the swing.
+
 There's a second scene, the **rainy window**: a cosy desk under a deep window over a city, with
 a ginger tabby on the sill watching the rain, a mug of tea, books, a plant, a lamp and a candle. Like the terrace it's
 a real 3D room drawn by the GPU (the lamp throws a cone of light and soft shadows, a candle
@@ -108,21 +116,18 @@ src/
     index.js            the scene list, what each scene provides, switching with a fade, resuming
     state.js            what's showing (photo, fade) for the switcher, renderer and photo scene
     lake/               the lakeside
-      index.js          draws it; taps push the swing
-      bake.js           builds the tree, limbs, vines, swing anchors, fairy lights
+      index.js          runs its passes (and the volume); sun / moon, the swing's pose, ducks
+      world.js          the model: the tree (fixed seed), the bank, the water's edge, packed for the GPU
       swing.js          swing physics and bird flocks
       sounds.js         rain on the water, lapping, crickets, birds, the swing's creak
       music.js          its theme music: cozy, wistful, dreamy (electric piano, lazy swing)
       thumb.jpg         gallery thumbnail
       shaders/
-        frag.js         joins the pieces below (and the shared ones) into one shader
-        far.glsl.js     mountains and the far forest bank
-        water.glsl.js   lake, reflections, glints, ripples
-        tree.glsl.js    trunk, canopy, hanging vines
-        swing.glsl.js   ropes, plank, knots
-        shore.glsl.js   grassy bank by the roots
-        shadows.glsl.js shadows that follow the sun (canopy, trunk, swing seat)
-        main.glsl.js    puts the layers together
+        scene.glsl.js   the model as distance fields; a 3D texture of it for rough rays
+        passes.js       VOL bakes that texture; GBUF: what each cell sees; LIGHT: each frame
+                        one more sample of soft shadow and of light from the sky / bounced
+        main.glsl.js    colours, the far view, the water, the swing and ducks, sun rays, weather
+        frag.js         joins the pieces (and a simpler fallback without float textures)
     window/             the rainy window
       index.js          runs its three passes; what the window lets in (daylight, city, sun)
       room.js           the camera (fits any screen); the lamp, the cat, drops you tap onto the glass

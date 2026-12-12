@@ -1,15 +1,12 @@
-// The lakeside's scene pass: renders one pixel per character cell into an offscreen texture.
-// Plain GLSL strings joined in dependency order: the shared pieces from render/shaders, then
-// the lake's own.
+// The lakeside's scene pass: shared uniforms, noise and falling particles from render/shaders,
+// the 3D model (scene.glsl.js), then colouring, the far view, the water and the moving things
+// (main.glsl.js). NOGB: the browser can't render to float textures, so this pass works out
+// what each cell sees by itself, every frame, with simpler light.
 import common from '../../../render/shaders/common.glsl.js';
-import sky from '../../../render/shaders/sky.glsl.js';
 import effects from '../../../render/shaders/effects.glsl.js';
-import far from './far.glsl.js';
-import shadows from './shadows.glsl.js';
-import shore from './shore.glsl.js';
-import swing from './swing.glsl.js';
-import water from './water.glsl.js';
-import tree from './tree.glsl.js';
+import scene from './scene.glsl.js';
 import main from './main.glsl.js';
 
-export default '#version 300 es\n' + [common, sky, far, shadows, shore, swing, water, tree, effects, main].join('\n');
+const body = [common, effects, scene, main].join('\n');
+export default '#version 300 es\n' + body;
+export const FALLBACK = '#version 300 es\n#define NOGB\n' + body;
